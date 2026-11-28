@@ -364,6 +364,9 @@
   }
   .rv-tabs__tab {
     padding: 0 10px;
+    /* 넘기는 줄 안에서는 줄어들지 않는다 — "낮은 별점" 이 두 줄로 꺾이던 것 */
+    flex: none;
+    white-space: nowrap;
   }
   /* 좁은 화면: 업장 고르기는 한 줄 전체, 채널·정렬은 그 아래 반씩 */
   .rv-filters {

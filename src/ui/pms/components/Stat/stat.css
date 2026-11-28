@@ -136,6 +136,10 @@
   .pm-stat--icon {
     padding-right: 14px;
   }
+  /* 꺾쇠(오른쪽 아래)와 보조 글자가 겹치지 않게 — "₩445,080,000>" */
+  .pm-stat--link .pm-stat__foot {
+    padding-right: 14px;
+  }
   .pm-stat__icon {
     position: static;
     width: 36px;

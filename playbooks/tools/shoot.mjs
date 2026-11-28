@@ -3,7 +3,7 @@
  * 화면 스크린샷 + 기계 검사 (매뉴얼 증명용)
  * 사용: node playbooks/tools/shoot.mjs --base http://localhost:3000 --out playbooks/design-polish/proof --label before /app/overview /app/ledger
  * 크기: 390(휴대폰) · 1280(PC). 결과: <out>/<화면>-<label>-<폭>.png 와 <out>/report-<label>.json
- * 기록: 가로 넘침(scrollWidth), 44px 미만 터치 대상, 콘솔 오류, 화면에 새어 나온 NaN·undefined, "…" 로 잘린 숫자
+ * 기록: 가로 넘침(scrollWidth), 44px 미만 터치 대상, 콘솔 오류, 화면에 새어 나온 NaN·undefined, "…" 로 잘린 숫자, 두 줄로 꺾인 짧은 버튼·탭 글자
  * 크롬 위치: CHROME_PATH → 맥 기본 → /usr/bin/google-chrome
  */
 import { chromium } from "playwright-core";
@@ -95,7 +95,21 @@ for (const p of paths) {
         const digits = (t.match(/\d/g) || []).length;
         if (t.length < 40 && digits / Math.max(1, t.replace(/\s/g, "").length) >= 0.4) clipped.push(t.slice(0, 24));
       }
-      return { scrollWidth: document.documentElement.scrollWidth, small, leak, clipped: clipped.slice(0, 5) };
+      // 짧은 버튼·탭 글자가 두 줄로 꺾인 것 ("낮은\n별점") — 넘기는 줄 안에서 버튼이 줄어들 때 생긴다
+      const wrapped = [];
+      for (const el of document.querySelectorAll('button, [role="tab"], a')) {
+        // 아이콘이 섞이면 위치가 달라지므로 글자 조각(텍스트 노드) 하나씩 본다
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const t = (n.textContent || "").trim();
+          if (!t || t.length > 12 || !t.includes(" ")) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+          if (tops.size > 1) wrapped.push(t);
+        }
+      }
+      return { scrollWidth: document.documentElement.scrollWidth, small, leak, clipped: clipped.slice(0, 5), wrapped: wrapped.slice(0, 5) };
     });
     const name = (p === "/" ? "home" : p.replace(/^\//, "").replace(/[/?=&]/g, "_")) + `-${label}-${w}.png`;
     await page.screenshot({ path: join(out, name), fullPage: true });
@@ -108,6 +122,7 @@ for (const p of paths) {
       smallTargets: w < 500 ? m.small : [],
       leak: m.leak,
       clipped: m.clipped,
+      wrapped: m.wrapped,
       consoleErrors: errors,
       shot: name,
     });
@@ -125,6 +140,7 @@ for (const r of report) {
   if (r.consoleErrors.length) issues.push(`콘솔 오류 ${r.consoleErrors.length}건`);
   if (r.leak?.length) issues.push(`화면에 ${r.leak.join("·")}`);
   if (r.clipped?.length) issues.push(`숫자 잘림 ${r.clipped.join(" / ")}`);
+  if (r.wrapped?.length) issues.push(`글자 꺾임 ${r.wrapped.join(" / ")}`);
   if (issues.length) bad++;
   console.log(`${issues.length ? "실패" : "통과"}  ${r.path} @${r.width}  ${issues.join(" · ")}`);
 }
