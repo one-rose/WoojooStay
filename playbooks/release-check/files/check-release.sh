@@ -8,7 +8,11 @@ ok(){ echo "통과  $1"; pass=$((pass+1)); }; no(){ echo "실패  $1"; fail=$((f
 run(){ local t="$1"; shift; "$@" >/tmp/rc.log 2>&1 && ok "$t" || { no "$t"; tail -6 /tmp/rc.log; }; }
 
 run "1. 웹 pnpm check" pnpm -s check
-run "2. 웹 pnpm build" pnpm -s build
+# Next.js 16.4.1 은 보안 취약점 경고로 첫 빌드를 일부러 멈춘다 (같은 명령을 다시 하면 진행) — 경고는 따로 보고
+if pnpm -s build >/tmp/rc-build.log 2>&1; then ok "2. 웹 pnpm build"
+elif grep -q SecurityFatalError /tmp/rc-build.log && pnpm -s build >/tmp/rc-build.log 2>&1; then
+  ok "2. 웹 pnpm build (두 번째에 통과)"; echo "경고  Next.js 보안 취약점 알림 — 결정 필요 14번(Next.js 업그레이드)"
+else no "2. 웹 pnpm build"; tail -6 /tmp/rc-build.log; fi
 run "3. api pnpm check" pnpm -s --dir api check
 run "4. api 단위 테스트" pnpm -s --dir api test
 DB=${TEST_DATABASE_URL:-postgresql://postgres@localhost:5433/uzustay_test}
