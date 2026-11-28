@@ -2,6 +2,49 @@
   position: relative; /* 안의 화면 낭독기 전용 글자(.pm-sr)가 표 밖으로 튀어나가 가로 스크롤을 만들지 않게 */
   overflow-x: auto;
 }
+/*
+ * 규칙 6 — 표가 옆으로 넘어갈 때만 양 끝을 흐리게 (더 있다는 표시).
+ * 시작값이 0 이라 넘길 게 없는 표(스크롤 타임라인이 비활성)는 흐려지지 않는다. 지원 안 하는 브라우저도 흐림 없음.
+ */
+@property --pm-tfade-l {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --pm-tfade-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+  .pm-table-wrap {
+    mask-image: linear-gradient(
+      to right in oklch,
+      oklch(0% 0 0 / 0) 0,
+      oklch(0% 0 0) var(--pm-tfade-l),
+      oklch(0% 0 0) calc(100% - var(--pm-tfade-r)),
+      oklch(0% 0 0 / 0) 100%
+    );
+    animation: pm-table-edges linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes pm-table-edges {
+  0% {
+    --pm-tfade-l: 0px;
+    --pm-tfade-r: 32px;
+  }
+  6% {
+    --pm-tfade-l: 32px;
+  }
+  94% {
+    --pm-tfade-r: 32px;
+  }
+  100% {
+    --pm-tfade-l: 32px;
+    --pm-tfade-r: 0px;
+  }
+}
 .pm-table {
   width: 100%;
   border-collapse: collapse;
