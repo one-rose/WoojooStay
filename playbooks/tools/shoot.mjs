@@ -22,6 +22,8 @@ const base = opt("base", "http://localhost:3000");
 const out = opt("out", "proof");
 const label = opt("label", "now");
 const widths = opt("widths", "390,1280").split(",").map(Number);
+/** --cookie 이름=값 (예: uv_lang=en) — 모든 화면에 붙인다 */
+const cookie = opt("cookie", "");
 const paths = args.length ? args : ["/"];
 const chromePath =
   process.env.CHROME_PATH ||
@@ -39,6 +41,10 @@ for (const p of paths) {
       deviceScaleFactor: w < 500 ? 2 : 1,
       locale: "ko-KR",
     });
+    if (cookie) {
+      const [name, ...rest] = cookie.split("=");
+      await ctx.addCookies([{ name, value: rest.join("="), url: base }]);
+    }
     const page = await ctx.newPage();
     const errors = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)));
