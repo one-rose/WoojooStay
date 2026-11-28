@@ -462,3 +462,65 @@ h2 {
 p {
   text-wrap: pretty;
 }
+
+/*
+ * 휴대폰(720px 이하): 누르는 것은 44px 이상 — 사장님 기준 · 애플 HIG.
+ * 보이는 크기를 키우되 글자·둥글기는 그대로. 체크박스·라디오는 라벨이 터치 대상이라 빼고,
+ * 문장 속 링크는 예외. (점검: playbooks/design-polish — shoot.mjs 6번)
+ */
+@media (max-width: 720px) {
+  .pm
+    :is(
+      button,
+      [role="button"],
+      [role="tab"],
+      .pm-btn,
+      a[class*="btn"],
+      a[class*="__link"],
+      a[class*="__action"],
+      summary,
+      select,
+      input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"])
+    ) {
+    min-height: 44px;
+  }
+  /* 아이콘만 있는 동그란 버튼 — 정사각형 유지 */
+  /* 누르는 칸은 44px, 보이는 동그라미는 그대로(36 · 32) — 안쪽 여백까지만 칠하고 옆 간격은 음수 여백으로 되돌림 */
+  .pm :is(.pm-top__icon, .pm-top__menu, .pm-top__user) {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    margin-inline: -4px;
+    background-clip: content-box;
+  }
+  .pm :is(.pm-top__icon, .pm-top__menu) {
+    padding: 4px;
+  }
+  .pm .pm-top__user {
+    padding: 6px;
+    border: 0;
+    outline: 1px solid var(--pm-line);
+    outline-offset: -7px;
+    margin-inline: -6px;
+  }
+  /* 한 줄 링크 묶음(로그인 아래 소개·약관 등) — 위아래 여백으로 누르는 칸만 넓힘 */
+  .pm :is(nav, footer, header, [class*="__foot"], [class*="links"]) > a:not([class*="btn"]),
+  .pm :is(nav, footer, [class*="__foot"], [class*="links"]) a:not([class*="btn"]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* 좁은 휴대폰: 업장 이름이 "RAIN…" 처럼 잘리지 않게 — 업장 바꾸기가 있으면 위쪽 바 로고를 숨긴다 (로고는 메뉴 안에 있음) */
+@media (max-width: 430px) {
+  .pm .pm-top:has(.pm-top__property) .pm-top__logo {
+    display: none;
+  }
+  .pm .pm-top__property {
+    margin-left: 0;
+    border-left: 0;
+    max-width: none;
+    flex: 1 1 auto;
+  }
+}

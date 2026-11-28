@@ -639,8 +639,8 @@ button.pm-nav__prop:hover {
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    min-height: 36px;
-    margin: -6px 0 var(--pm-s2) -4px;
+    min-height: 44px;
+    margin: -10px 0 var(--pm-s2) -4px;
     font-size: 13px;
     font-weight: 600;
     color: var(--pm-ink-2);
