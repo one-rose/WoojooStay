@@ -1,0 +1,14 @@
+# 점검할 화면 (체험 모드 경로) — 위에서부터 자주 쓰는 순서
+/app/login
+/app/overview
+/app
+/app/ledger
+/app/expenses
+/app/reviews
+/app/ops
+/app/staff
+/app/rates
+/app/settings
+/app/me
+/app/onboarding
+/admin

@@ -1,0 +1,9 @@
+{
+  "name": "uzustay-playbook-tools",
+  "private": true,
+  "type": "module",
+  "description": "매뉴얼(playbooks) 검사용 도구 — 앱 의존성과 분리. 설치: pnpm --dir playbooks/tools install",
+  "dependencies": {
+    "playwright-core": "1.56.1"
+  }
+}

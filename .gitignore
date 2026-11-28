@@ -47,3 +47,7 @@ next-env.d.ts
 /agency-agents/
 /Claude outputs/
 /.claude/
+
+# 매뉴얼 도구·증거
+/playbooks/tools/node_modules/
+/playbooks/*/proof/

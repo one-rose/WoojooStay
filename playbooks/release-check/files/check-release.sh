@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# 커밋·배포 전 점검. 사용: bash playbooks/release-check/files/check-release.sh
+# e2e 는 TEST_DATABASE_URL(기본 postgresql://postgres@localhost:5433/uzustay_test) 의 DB 가 있어야 함
+set -u
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"; cd "$ROOT"
+pass=0; fail=0; skip=0
+ok(){ echo "통과  $1"; pass=$((pass+1)); }; no(){ echo "실패  $1"; fail=$((fail+1)); }; na(){ echo "확인못함 $1"; skip=$((skip+1)); }
+run(){ local t="$1"; shift; "$@" >/tmp/rc.log 2>&1 && ok "$t" || { no "$t"; tail -6 /tmp/rc.log; }; }
+
+run "1. 웹 pnpm check" pnpm -s check
+run "2. 웹 pnpm build" pnpm -s build
+run "3. api pnpm check" pnpm -s --dir api check
+run "4. api 단위 테스트" pnpm -s --dir api test
+DB=${TEST_DATABASE_URL:-postgresql://postgres@localhost:5433/uzustay_test}
+if psql "$DB" -c 'select 1' >/dev/null 2>&1; then run "5. api e2e" pnpm -s --dir api test:e2e; else na "5. api e2e — 테스트 DB 없음 ($DB)"; fi
+
+CHANGED=$( (git diff --name-only HEAD; git ls-files --others --exclude-standard) | sort -u)
+envs=$(echo "$CHANGED" | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$' || true)
+keys=$(echo "$CHANGED" | grep . | xargs -r grep -lE 'sk-ant-[A-Za-z0-9]{8}|AKIA[0-9A-Z]{12}|-----BEGIN [A-Z ]*PRIVATE KEY' 2>/dev/null || true)
+[ -z "$envs$keys" ] && ok "6. 비밀 흔적 0건" || no "6. 비밀 흔적: $envs $keys"
+land=$(echo "$CHANGED" | grep -E '^src/(app/\[locale\]|ui/sections|ui/styles)/' || true)
+[ -z "$land" ] && ok "7. 지시 없는 랜딩 변경 0건" || no "7. 랜딩 파일 바뀜 (사장님 지시 있었는지 확인): $(echo $land | head -c 200)"
+echo "---- 통과 $pass · 실패 $fail · 확인못함 $skip"
+[ "$fail" = 0 ]
