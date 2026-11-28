@@ -21,7 +21,7 @@
 ## 순서
 
 1. 대상 화면 경로를 정한다. "전부"면 `files/screens.txt` 순서대로 하나씩.
-2. 체험 모드(`PMS_API_URL` 없이)로 띄우고 `playbooks/tools/shoot.mjs` 로 390px·1280px 스크린샷을 찍는다 → `proof/<화면>-before-*.png`.
+2. 체험 모드로 띄우고 (`PMS_API_URL= pnpm dev` — `.env.local` 에 주소가 있어도 빈 값으로 덮어야 함) `playbooks/tools/shoot.mjs` 로 390px·1280px 스크린샷을 찍는다 → `proof/<화면>-before-*.png`.
 3. 스크린샷을 직접 본다. 아래 "결정" 표로 고칠 것을 적는다 (최대 7개 — 그 이상이면 재설계라 사장님께 묻는다).
 4. 토큰·공용 부품부터 고친다. 화면 CSS 에 새 색·새 둥글기를 직접 쓰지 않는다.
 5. 다시 찍는다 → `proof/<화면>-after-*.png`. 전후를 나란히 본다.
