@@ -3,7 +3,7 @@
  * 화면 스크린샷 + 기계 검사 (매뉴얼 증명용)
  * 사용: node playbooks/tools/shoot.mjs --base http://localhost:3000 --out playbooks/design-polish/proof --label before /app/overview /app/ledger
  * 크기: 390(휴대폰) · 1280(PC). 결과: <out>/<화면>-<label>-<폭>.png 와 <out>/report-<label>.json
- * 기록: 가로 넘침(scrollWidth), 44px 미만 터치 대상, 콘솔 오류
+ * 기록: 가로 넘침(scrollWidth), 44px 미만 터치 대상, 콘솔 오류, 화면에 새어 나온 NaN·undefined
  * 크롬 위치: CHROME_PATH → 맥 기본 → /usr/bin/google-chrome
  */
 import { chromium } from "playwright-core";
@@ -58,7 +58,7 @@ for (const p of paths) {
       )) {
         const cs = getComputedStyle(el);
         if (cs.display === "none" || cs.visibility === "hidden") continue;
-        if (el.tagName === "A" && cs.display === "inline" && el.closest("p,li,td")) continue; // 문장 속 링크는 예외
+        if (el.tagName === "A" && cs.display === "inline" && el.closest("p,li,td,label")) continue; // 문장 속 링크는 예외 (WCAG 2.5.8 inline)
         let r = el.getBoundingClientRect();
         // 입력칸이 테두리 있는 상자 안에 들어 있으면 상자 크기가 터치 대상
         if (/INPUT|SELECT|TEXTAREA/.test(el.tagName) && el.parentElement) {
@@ -73,7 +73,9 @@ for (const p of paths) {
           );
         }
       }
-      return { scrollWidth: document.documentElement.scrollWidth, small };
+      // 화면에 새어 나온 프로그램 값 (계산 실패·빈 값)
+      const leak = (document.body.innerText.match(/\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date/g) || []).slice(0, 3);
+      return { scrollWidth: document.documentElement.scrollWidth, small, leak };
     });
     const name = (p === "/" ? "home" : p.replace(/^\//, "").replace(/[/?=&]/g, "_")) + `-${label}-${w}.png`;
     await page.screenshot({ path: join(out, name), fullPage: true });
@@ -84,6 +86,7 @@ for (const p of paths) {
       overflow: m.scrollWidth > w,
       scrollWidth: m.scrollWidth,
       smallTargets: w < 500 ? m.small : [],
+      leak: m.leak,
       consoleErrors: errors,
       shot: name,
     });
@@ -99,6 +102,7 @@ for (const r of report) {
   if (r.overflow) issues.push(`가로 넘침 ${r.scrollWidth}px`);
   if (r.smallTargets.length) issues.push(`44px 미만 ${r.smallTargets.length}개`);
   if (r.consoleErrors.length) issues.push(`콘솔 오류 ${r.consoleErrors.length}건`);
+  if (r.leak?.length) issues.push(`화면에 ${r.leak.join("·")}`);
   if (issues.length) bad++;
   console.log(`${issues.length ? "실패" : "통과"}  ${r.path} @${r.width}  ${issues.join(" · ")}`);
 }
