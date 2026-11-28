@@ -109,7 +109,13 @@ for (const p of paths) {
           if (tops.size > 1) wrapped.push(t);
         }
       }
-      return { scrollWidth: document.documentElement.scrollWidth, small, leak, clipped: clipped.slice(0, 5), wrapped: wrapped.slice(0, 5) };
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        small,
+        leak,
+        clipped: clipped.slice(0, 5),
+        wrapped: wrapped.slice(0, 5),
+      };
     });
     const name = (p === "/" ? "home" : p.replace(/^\//, "").replace(/[/?=&]/g, "_")) + `-${label}-${w}.png`;
     await page.screenshot({ path: join(out, name), fullPage: true });
