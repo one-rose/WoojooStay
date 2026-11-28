@@ -20,5 +20,8 @@ keys=$(echo "$CHANGED" | grep . | xargs -r grep -lE 'sk-ant-[A-Za-z0-9]{8}|AKIA[
 [ -z "$envs$keys" ] && ok "6. 비밀 흔적 0건" || no "6. 비밀 흔적: $envs $keys"
 land=$(echo "$CHANGED" | grep -E '^src/(app/\[locale\]|ui/sections|ui/styles)/' || true)
 [ -z "$land" ] && ok "7. 지시 없는 랜딩 변경 0건" || no "7. 랜딩 파일 바뀜 (사장님 지시 있었는지 확인): $(echo $land | head -c 200)"
+BASE_REF=$(git rev-parse --verify -q origin/main >/dev/null && echo origin/main || echo HEAD~1)
+dels=$( (git diff --name-only --diff-filter=D "$BASE_REF" HEAD; git diff --name-only --diff-filter=D) | sort -u | grep -vxF -f <(printf '%s\n' ${ALLOW_DELETE:-}) || true)
+[ -z "$dels" ] && ok "8. 지운 파일 0개 ($BASE_REF 이후)" || no "8. 지운 파일 있음 — 일부러 지운 거면 ALLOW_DELETE 로: $(echo $dels | head -c 200)"
 echo "---- 통과 $pass · 실패 $fail · 확인못함 $skip"
 [ "$fail" = 0 ]
