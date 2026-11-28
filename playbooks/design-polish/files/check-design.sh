@@ -20,10 +20,11 @@ if curl -s -o /dev/null "$BASE"; then
   [ "$n" -ge $(( ${#SCREENS[@]} * 2 )) ] && ok "4. 스크린샷 ${n}장 (390·1280)" || no "4. 스크린샷 ${n}장 / 필요 $(( ${#SCREENS[@]} * 2 ))"
   node -e '
     const r=require(process.argv[1]);
-    const o=r.filter(x=>x.overflow), s=r.filter(x=>x.smallTargets.length), e=r.filter(x=>x.consoleErrors.length), st=r.filter(x=>x.status>=400||x.status===0), lk=r.filter(x=>(x.leak||[]).length);
+    const o=r.filter(x=>x.overflow), s=r.filter(x=>x.smallTargets.length), e=r.filter(x=>x.consoleErrors.length), st=r.filter(x=>x.status>=400||x.status===0), lk=r.filter(x=>(x.leak||[]).length), cl=r.filter(x=>(x.clipped||[]).length);
     const line=(ok,t,list)=>console.log((ok?"통과  ":"실패  ")+t+(ok?"":" — "+list));
     line(!o.length,"5. 390px 가로 넘침 없음",o.map(x=>x.path+"@"+x.width+" "+x.scrollWidth+"px").join(", "));
     line(!s.length,"6. 390px 44px 미만 터치 대상 0개",s.map(x=>x.path+" "+x.smallTargets.length+"개 ("+x.smallTargets.slice(0,3).join(" / ")+")").join(", "));
+    line(!cl.length,"10. 숫자가 … 로 잘린 칸 0개",cl.map(x=>x.path+"@"+x.width+" "+x.clipped.join(" / ")).join(", "));
     line(!lk.length,"9. 화면에 NaN·undefined 0건",lk.map(x=>x.path+"@"+x.width+" "+x.leak.join("·")).join(", "));
     line(!e.length&&!st.length,"8. 화면 열림·콘솔 오류 0건",[...st.map(x=>x.path+" 상태 "+x.status),...e.map(x=>x.path+" "+x.consoleErrors[0])].join(", "));
   ' "$ROOT/$P/proof/report-check.json" | tee /tmp/cd-node.log

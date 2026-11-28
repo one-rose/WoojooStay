@@ -25,6 +25,8 @@
   padding: 20px 22px 18px;
   background: var(--pm-surface);
   border-radius: var(--pm-r-lg);
+  /* 숫자 크기를 칸 너비에 맞추려고 (금액이 "₩28,280…" 처럼 잘리지 않게) */
+  container-type: inline-size;
 }
 .pm-stat--icon {
   padding-right: 76px;
@@ -70,7 +72,8 @@
   color: var(--pm-muted);
 }
 .pm-stat__value {
-  font-size: var(--pm-fs-kpi);
+  /* 칸이 좁으면 글자를 줄인다 — cqi 는 여백을 뺀 안쪽 너비. "₩28,280,000"(굵은 글자 약 6.45em)이 들어가게. 잘림(…)은 마지막 수단 */
+  font-size: clamp(18px, calc(100cqi / 6.6), var(--pm-fs-kpi));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;

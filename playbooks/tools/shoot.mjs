@@ -3,7 +3,7 @@
  * 화면 스크린샷 + 기계 검사 (매뉴얼 증명용)
  * 사용: node playbooks/tools/shoot.mjs --base http://localhost:3000 --out playbooks/design-polish/proof --label before /app/overview /app/ledger
  * 크기: 390(휴대폰) · 1280(PC). 결과: <out>/<화면>-<label>-<폭>.png 와 <out>/report-<label>.json
- * 기록: 가로 넘침(scrollWidth), 44px 미만 터치 대상, 콘솔 오류, 화면에 새어 나온 NaN·undefined
+ * 기록: 가로 넘침(scrollWidth), 44px 미만 터치 대상, 콘솔 오류, 화면에 새어 나온 NaN·undefined, "…" 로 잘린 숫자
  * 크롬 위치: CHROME_PATH → 맥 기본 → /usr/bin/google-chrome
  */
 import { chromium } from "playwright-core";
@@ -74,8 +74,22 @@ for (const p of paths) {
         }
       }
       // 화면에 새어 나온 프로그램 값 (계산 실패·빈 값)
-      const leak = (document.body.innerText.match(/\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date/g) || []).slice(0, 3);
-      return { scrollWidth: document.documentElement.scrollWidth, small, leak };
+      const leak = (document.body.innerText.match(/\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date/g) || []).slice(
+        0,
+        3,
+      );
+      // 숫자가 "…" 로 잘린 칸 (금액·개수는 잘리면 안 된다)
+      const clipped = [];
+      for (const el of document.querySelectorAll("body *")) {
+        if (el.children.length > 3) continue;
+        const cs = getComputedStyle(el);
+        if (cs.textOverflow !== "ellipsis" || el.scrollWidth <= el.clientWidth + 1) continue;
+        const t = (el.textContent || "").trim();
+        // 숫자 위주인 칸만 (금액·개수). 메모처럼 글자 속에 숫자가 섞인 것은 제외
+        const digits = (t.match(/\d/g) || []).length;
+        if (t.length < 40 && digits / Math.max(1, t.replace(/\s/g, "").length) >= 0.4) clipped.push(t.slice(0, 24));
+      }
+      return { scrollWidth: document.documentElement.scrollWidth, small, leak, clipped: clipped.slice(0, 5) };
     });
     const name = (p === "/" ? "home" : p.replace(/^\//, "").replace(/[/?=&]/g, "_")) + `-${label}-${w}.png`;
     await page.screenshot({ path: join(out, name), fullPage: true });
@@ -87,6 +101,7 @@ for (const p of paths) {
       scrollWidth: m.scrollWidth,
       smallTargets: w < 500 ? m.small : [],
       leak: m.leak,
+      clipped: m.clipped,
       consoleErrors: errors,
       shot: name,
     });
@@ -103,6 +118,7 @@ for (const r of report) {
   if (r.smallTargets.length) issues.push(`44px 미만 ${r.smallTargets.length}개`);
   if (r.consoleErrors.length) issues.push(`콘솔 오류 ${r.consoleErrors.length}건`);
   if (r.leak?.length) issues.push(`화면에 ${r.leak.join("·")}`);
+  if (r.clipped?.length) issues.push(`숫자 잘림 ${r.clipped.join(" / ")}`);
   if (issues.length) bad++;
   console.log(`${issues.length ? "실패" : "통과"}  ${r.path} @${r.width}  ${issues.join(" · ")}`);
 }
