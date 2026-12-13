@@ -23,9 +23,9 @@ export class SendCodeDto {
   @Matches(KOREAN_MOBILE, { message: '휴대폰 번호 형식이 아니에요.' })
   phone: string;
 
-  @ApiProperty({ enum: ['signup', 'reset'] })
-  @IsIn(['signup', 'reset'])
-  purpose: 'signup' | 'reset';
+  @ApiProperty({ enum: ['signup', 'reset', 'link'], description: 'link = 소셜 로그인을 휴대폰 번호 계정에 붙이기' })
+  @IsIn(['signup', 'reset', 'link'])
+  purpose: 'signup' | 'reset' | 'link';
 }
 
 export class VerifyCodeDto extends SendCodeDto {
@@ -100,4 +100,44 @@ export class ResetPasswordDto {
   @ApiProperty()
   @Matches(PASSWORD, { message: '비밀번호는 영문·숫자를 포함해 8자 이상이어야 해요.' })
   password: string;
+}
+
+export class SocialCodeDto {
+  @ApiProperty()
+  @IsString()
+  @Length(1, 2000)
+  code: string;
+
+  @ApiProperty({ description: '소셜 로그인 뒤 돌아온 우리 화면 주소 (WEB_ORIGIN 의 /app/oauth/ 아래만)' })
+  @IsString()
+  @Length(10, 500)
+  redirectUri: string;
+
+  @ApiProperty()
+  @IsString()
+  @Length(8, 200)
+  state: string;
+}
+
+/** 처음 쓰는 소셜 로그인 → 휴대폰 인증으로 계정에 붙이기 (번호가 없으면 새 계정) */
+export class SocialLinkDto {
+  @ApiProperty({ description: 'POST /auth/social/:provider 가 준 linkToken (10분)' })
+  @IsString()
+  linkToken: string;
+
+  @ApiProperty({ description: "휴대폰 인증(purpose 'link') 후 받은 토큰" })
+  @IsString()
+  verificationToken: string;
+
+  @ApiPropertyOptional({ description: '새 계정일 때 이름 — 비우면 소셜 별명' })
+  @IsOptional()
+  @IsString()
+  @Length(1, 30)
+  name?: string;
+
+  @ApiPropertyOptional({ type: AgreementsDto, description: '새 계정일 때 필수' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AgreementsDto)
+  agreements?: AgreementsDto;
 }

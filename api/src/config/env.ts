@@ -70,6 +70,35 @@ export class Env {
   @IsString()
   AI_MODEL: string = 'claude-haiku-5-5';
 
+  /* ── 소셜 로그인 (공통 계정) — 키가 있는 것만 로그인 화면에 보인다 ── */
+  /** 카카오 로그인 REST API 키 — 우주밸리와 같은 앱 키 (같은 회원번호를 받으려면) */
+  @IsOptional()
+  @IsString()
+  KAKAO_REST_API_KEY?: string;
+
+  /** 카카오 Client Secret (켜 둔 경우만) */
+  @IsOptional()
+  @IsString()
+  KAKAO_CLIENT_SECRET?: string;
+
+  /** 네이버 로그인 — 우주밸리와 같은 앱 */
+  @IsOptional()
+  @IsString()
+  NAVER_CLIENT_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  NAVER_CLIENT_SECRET?: string;
+
+  /** 구글 로그인 — 우주밸리와 같은 OAuth 클라이언트 */
+  @IsOptional()
+  @IsString()
+  GOOGLE_CLIENT_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  GOOGLE_CLIENT_SECRET?: string;
+
   /** 있으면 평면도 읽기를 OpenAI(GPT-6.3 Astra)로 — 없으면 ANTHROPIC_API_KEY 로 Claude, 둘 다 없으면 직접 입력 */
   @IsOptional()
   @IsString()

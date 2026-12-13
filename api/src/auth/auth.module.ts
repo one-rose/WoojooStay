@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import type { Env } from '../config/env.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { HttpSocialAuth, SocialAuth } from './social.js';
 import { TokensService } from './tokens.service.js';
 
 @Global()
@@ -15,7 +16,7 @@ import { TokensService } from './tokens.service.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, TokensService],
+  providers: [AuthService, TokensService, { provide: SocialAuth, useClass: HttpSocialAuth }],
   exports: [JwtModule, TokensService],
 })
 export class AuthModule {}

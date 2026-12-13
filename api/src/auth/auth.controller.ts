@@ -1,9 +1,20 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser, Public, type AuthUser } from '../common/decorators/auth.decorators.js';
 import { AuthService } from './auth.service.js';
-import { LoginDto, RefreshDto, ResetPasswordDto, SendCodeDto, SignupDto, VerifyCodeDto } from './dto/auth.dto.js';
+import {
+  LoginDto,
+  RefreshDto,
+  ResetPasswordDto,
+  SendCodeDto,
+  SignupDto,
+  SocialCodeDto,
+  SocialLinkDto,
+  VerifyCodeDto,
+} from './dto/auth.dto.js';
+import { Errors } from '../common/errors/app-error.js';
+import { SOCIAL_PROVIDERS, type SocialProviderId } from './social.js';
 import { TokensService } from './tokens.service.js';
 
 @ApiTags('인증 (F0-01)')
@@ -46,6 +57,48 @@ export class AuthController {
   @ApiOperation({ summary: '휴대폰 번호 + 비밀번호 로그인' })
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
+  }
+
+  @Public()
+  @Get('social/providers')
+  @ApiOperation({ summary: '켜져 있는 소셜 로그인 (키가 있는 것만)' })
+  socialProviders() {
+    return this.auth.socialProviders();
+  }
+
+  @Public()
+  @Get('social/:provider/authorize-url')
+  @ApiOperation({ summary: '소셜 로그인 화면 주소' })
+  socialAuthorizeUrl(
+    @Param('provider') p: string,
+    @Query('redirectUri') redirectUri: string,
+    @Query('state') state: string,
+  ) {
+    if (!state || state.length < 8) throw Errors.socialFailed();
+    return this.auth.socialAuthorizeUrl(this.provider(p), String(redirectUri ?? ''), state);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('social/link')
+  @HttpCode(200)
+  @ApiOperation({ summary: '처음 쓰는 소셜 로그인 → 휴대폰 인증한 번호 계정에 붙이기 (없으면 새 계정)' })
+  socialLink(@Body() dto: SocialLinkDto) {
+    return this.auth.socialLink(dto);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Post('social/:provider')
+  @HttpCode(200)
+  @ApiOperation({ summary: '소셜 로그인 — 붙은 계정이 있으면 토큰, 처음이면 linkToken (휴대폰 인증 필요)' })
+  socialLogin(@Param('provider') p: string, @Body() dto: SocialCodeDto) {
+    return this.auth.socialLogin(this.provider(p), dto);
+  }
+
+  private provider(p: string): SocialProviderId {
+    if (!(SOCIAL_PROVIDERS as string[]).includes(p)) throw Errors.socialFailed();
+    return p as SocialProviderId;
   }
 
   @Public()

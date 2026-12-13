@@ -136,6 +136,11 @@ export function OpsScreen({ data, actions }: { data: OpsData; actions?: OpsActio
         actions={
           <>
             {lead && (
+              <PmButton icon="photo" onClick={() => setDialog("plan")}>
+                평면도로 등록
+              </PmButton>
+            )}
+            {lead && (
               <PmButton icon="door" onClick={() => setDialog("rooms")}>
                 객실 등록
               </PmButton>

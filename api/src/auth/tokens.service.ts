@@ -97,14 +97,14 @@ export class TokensService {
   }
 
   /** 휴대폰 인증을 마쳤다는 증명 — 가입·비밀번호 재설정에 사용 */
-  signVerification(phone: string, purpose: 'signup' | 'reset'): Promise<string> {
+  signVerification(phone: string, purpose: 'signup' | 'reset' | 'link'): Promise<string> {
     return this.jwt.signAsync(
       { phone, purpose, typ: 'verified-phone' },
       { expiresIn: VERIFICATION_TTL, secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }) },
     );
   }
 
-  async readVerification(token: string, purpose: 'signup' | 'reset'): Promise<string> {
+  async readVerification(token: string, purpose: 'signup' | 'reset' | 'link'): Promise<string> {
     try {
       const p = await this.jwt.verifyAsync<{ phone: string; purpose: string; typ: string }>(token, {
         secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }),
@@ -115,4 +115,31 @@ export class TokensService {
       throw Errors.verificationRequired();
     }
   }
+
+  /** 처음 쓰는 소셜 로그인 — 휴대폰 인증으로 계정에 붙이기 전까지 들고 있는 증명 (10분) */
+  signSocialLink(p: SocialLinkClaims): Promise<string> {
+    return this.jwt.signAsync(
+      { ...p, typ: 'social-link' },
+      { expiresIn: '10m', secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }) },
+    );
+  }
+
+  async readSocialLink(token: string): Promise<SocialLinkClaims> {
+    try {
+      const p = await this.jwt.verifyAsync<SocialLinkClaims & { typ: string }>(token, {
+        secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }),
+      });
+      if (p.typ !== 'social-link') throw new Error('mismatch');
+      return { provider: p.provider, providerId: p.providerId, email: p.email, nickname: p.nickname };
+    } catch {
+      throw Errors.socialLinkExpired();
+    }
+  }
+}
+
+export interface SocialLinkClaims {
+  provider: 'KAKAO' | 'NAVER' | 'GOOGLE' | 'APPLE';
+  providerId: string;
+  email: string | null;
+  nickname: string | null;
 }

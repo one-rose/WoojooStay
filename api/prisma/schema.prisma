@@ -26,7 +26,8 @@ model User {
   phone             String    @unique @map("phone_no") // 숫자만, 로그인 아이디
   name              String    @map("user_name")
   email             String?
-  passwordHash      String    @map("password_hash")
+  /// 소셜로만 가입한 계정은 비밀번호가 없다 (비밀번호 찾기로 만들 수 있음)
+  passwordHash      String?   @map("password_hash")
   termsAgreedAt     DateTime  @map("terms_agreed_at") @db.Timestamptz
   privacyAgreedAt   DateTime  @map("privacy_agreed_at") @db.Timestamptz
   marketingAgreedAt DateTime? @map("marketing_agreed_at") @db.Timestamptz
@@ -45,6 +46,7 @@ model User {
   roomChanges   RoomStatusLog[]
   devices       Device[]
   webHandoffs   WebHandoff[]
+  socials       UserSocial[]
 
   @@map("wj_user")
 }
@@ -52,8 +54,36 @@ model User {
 enum VerificationPurpose {
   SIGNUP
   RESET_PASSWORD
+  /// 소셜 로그인을 휴대폰 번호 계정에 붙이기 (없으면 새 계정)
+  SOCIAL_LINK
 
   @@map("wj_verification_purpose")
+}
+
+/// 공통 계정 (우주스테이 · 우주밸리) — 아이디는 휴대폰 번호, 소셜 로그인은 여기에 붙인다
+enum SocialProvider {
+  KAKAO
+  NAVER
+  GOOGLE
+  APPLE
+
+  @@map("wj_social_provider")
+}
+
+/// 계정에 붙인 소셜 로그인 — 같은 제공자 · 같은 회원번호는 한 계정에만
+model UserSocial {
+  id         String         @id @default(uuid()) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  provider   SocialProvider @map("social_provider")
+  providerId String         @map("provider_user_id")
+  email      String?
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@index([userId])
+  @@map("wj_user_social")
 }
 
 model PhoneVerification {

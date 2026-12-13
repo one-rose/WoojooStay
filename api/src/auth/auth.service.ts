@@ -8,10 +8,11 @@ import { dateOnly, kstDate } from '../common/utils/dates.js';
 import { pilotInfo } from '../common/utils/pilot.js';
 import { clockSettings } from '../staff/clock-presence.js';
 import { EventsService } from '../events/events.service.js';
-import { VerificationPurpose } from '../generated/prisma/enums.js';
+import { SocialProvider, VerificationPurpose } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SmsSender } from '../sms/sms-sender.js';
-import type { LoginDto, ResetPasswordDto, SignupDto } from './dto/auth.dto.js';
+import type { LoginDto, ResetPasswordDto, SignupDto, SocialCodeDto, SocialLinkDto } from './dto/auth.dto.js';
+import { SocialAuth, type SocialProviderId } from './social.js';
 import { TokensService } from './tokens.service.js';
 
 const CODE_TTL_SEC = 180;
@@ -20,7 +21,13 @@ const MAX_ATTEMPTS = 5;
 export const SMS_COOLDOWN_SEC = 60;
 /** 같은 번호·같은 목적으로 하루(한국 날짜)에 받을 수 있는 횟수 */
 export const SMS_DAILY_LIMIT = 10;
-const PURPOSE = { signup: VerificationPurpose.SIGNUP, reset: VerificationPurpose.RESET_PASSWORD } as const;
+const PURPOSE = {
+  signup: VerificationPurpose.SIGNUP,
+  reset: VerificationPurpose.RESET_PASSWORD,
+  link: VerificationPurpose.SOCIAL_LINK,
+} as const;
+type Purpose = keyof typeof PURPOSE;
+const PROVIDER = { kakao: SocialProvider.KAKAO, naver: SocialProvider.NAVER, google: SocialProvider.GOOGLE } as const;
 
 @Injectable()
 export class AuthService {
@@ -30,15 +37,18 @@ export class AuthService {
     private readonly tokens: TokensService,
     private readonly config: ConfigService<Env, true>,
     private readonly events: EventsService,
+    private readonly social: SocialAuth,
   ) {}
 
   /** F0-01 인증번호 발송 (3분 유효) */
-  async sendCode(phone: string, purpose: 'signup' | 'reset') {
+  async sendCode(phone: string, purpose: Purpose) {
     const exists = await this.prisma.user.findUnique({ where: { phone } });
     if (purpose === 'signup' && exists) throw Errors.phoneTaken();
     // 재설정은 가입 여부를 알려주지 않는다 (번호 수집 방지) — 없는 번호면 조용히 끝냄
+    // 소셜 붙이기(link)는 있는 번호면 그 계정에, 없으면 새 계정 — 항상 보낸다
     const code = sixDigitCode();
-    if (purpose === 'signup' || exists) {
+    const send = purpose !== 'reset' || exists;
+    if (send) {
       // 문자 폭탄·요금 남용 방지 — 번호·목적별로 1분에 한 번, 하루 10번 (동시에 눌러도 한 번만 통과)
       await this.prisma.withLock(`sms:${phone}:${purpose}`, async () => {
         await this.checkSmsQuota(phone, PURPOSE[purpose]);
@@ -54,7 +64,7 @@ export class AuthService {
       await this.sms.send(phone, `[우주스테이] 인증번호 ${code} (3분 안에 입력해 주세요)`);
     }
     const dev = exposeDevSecrets(this.config.get('NODE_ENV', { infer: true }));
-    return { expiresIn: CODE_TTL_SEC, ...(dev && (purpose === 'signup' || exists) ? { devCode: code } : {}) };
+    return { expiresIn: CODE_TTL_SEC, ...(dev && send ? { devCode: code } : {}) };
   }
 
   private async checkSmsQuota(phone: string, purpose: VerificationPurpose, now = new Date()) {
@@ -74,7 +84,7 @@ export class AuthService {
     if (today >= SMS_DAILY_LIMIT) throw Errors.smsDailyLimit();
   }
 
-  async verifyCode(phone: string, purpose: 'signup' | 'reset', code: string) {
+  async verifyCode(phone: string, purpose: Purpose, code: string) {
     const row = await this.prisma.phoneVerification.findFirst({
       where: { phone, purpose: PURPOSE[purpose], verifiedAt: null },
       orderBy: { createdAt: 'desc' },
@@ -150,7 +160,90 @@ export class AuthService {
       dto.password,
       user?.passwordHash ?? '$2a$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinv',
     );
-    if (!user || !ok) throw Errors.badCredentials();
+    // 소셜로만 가입한 계정(비밀번호 없음)도 같은 안내 — 비밀번호 찾기로 만들 수 있다
+    if (!user || !user.passwordHash || !ok) throw Errors.badCredentials();
+    await this.linkEmployeeRecords(user);
+    await this.tokens.touchLogin(user.id, true);
+    return { user: this.publicUser(user), ...(await this.tokens.issue(user)) };
+  }
+
+  /* ── 소셜 로그인 (공통 계정: 우주스테이 · 우주밸리) ── */
+
+  socialProviders() {
+    return this.social.enabled();
+  }
+
+  /** 돌아올 주소는 우리 화면(WEB_ORIGIN)의 /app/oauth/ 아래만 — 남의 사이트로 코드가 새지 않게 */
+  checkRedirect(uri: string) {
+    const origins = this.config
+      .get('WEB_ORIGIN', { infer: true })
+      .split(',')
+      .map((o) => o.trim().replace(/\/$/, ''));
+    if (!origins.some((o) => uri.startsWith(`${o}/app/oauth/`))) throw Errors.badRedirect();
+  }
+
+  socialAuthorizeUrl(p: SocialProviderId, redirectUri: string, state: string) {
+    this.checkRedirect(redirectUri);
+    const url = this.social.authorizeUrl(p, redirectUri, state);
+    if (!url) throw Errors.socialFailed();
+    return { url };
+  }
+
+  /**
+   * 소셜 로그인. 붙어 있는 계정이 있으면 바로 로그인,
+   * 처음이면 linkToken 을 주고 휴대폰 인증(purpose 'link')을 받는다 → POST /auth/social/link.
+   * 이메일이 같아도 자동으로 합치지 않는다 (다른 사람 계정 가로채기 방지) — 계정은 휴대폰 번호로만 정한다.
+   */
+  async socialLogin(p: SocialProviderId, dto: SocialCodeDto) {
+    this.checkRedirect(dto.redirectUri);
+    const profile = await this.social.exchange(p, dto.code, dto.redirectUri, dto.state);
+    if (!profile?.providerId) throw Errors.socialFailed();
+    const linked = await this.prisma.userSocial.findUnique({
+      where: { provider_providerId: { provider: PROVIDER[p], providerId: profile.providerId } },
+      include: { user: true },
+    });
+    if (linked) {
+      await this.linkEmployeeRecords(linked.user);
+      await this.tokens.touchLogin(linked.user.id, true);
+      return { linked: true as const, user: this.publicUser(linked.user), ...(await this.tokens.issue(linked.user)) };
+    }
+    const linkToken = await this.tokens.signSocialLink({
+      provider: PROVIDER[p],
+      providerId: profile.providerId,
+      email: profile.email?.toLowerCase() ?? null,
+      nickname: profile.nickname?.slice(0, 30) ?? null,
+    });
+    return { linked: false as const, linkToken, nickname: profile.nickname ?? null };
+  }
+
+  /** 휴대폰 인증까지 마친 소셜 로그인 → 그 번호 계정에 붙인다. 번호 계정이 없으면 새로 만든다 (비밀번호 없이) */
+  async socialLink(dto: SocialLinkDto) {
+    const claims = await this.tokens.readSocialLink(dto.linkToken);
+    const phone = await this.tokens.readVerification(dto.verificationToken, 'link');
+    const taken = await this.prisma.userSocial.findUnique({
+      where: { provider_providerId: { provider: claims.provider, providerId: claims.providerId } },
+    });
+    let user = await this.prisma.user.findUnique({ where: { phone } });
+    if (taken && taken.userId !== user?.id) throw Errors.socialTaken();
+    if (!user) {
+      if (!dto.agreements?.terms || !dto.agreements?.privacy) throw Errors.termsRequired();
+      const now = new Date();
+      user = await this.prisma.user.create({
+        data: {
+          phone,
+          name: (dto.name?.trim() || claims.nickname || '회원').slice(0, 30),
+          email: claims.email,
+          passwordHash: null,
+          termsAgreedAt: now,
+          privacyAgreedAt: now,
+          marketingAgreedAt: dto.agreements.marketing ? now : null,
+        },
+      });
+    }
+    if (!taken)
+      await this.prisma.userSocial.create({
+        data: { userId: user.id, provider: claims.provider, providerId: claims.providerId, email: claims.email },
+      });
     await this.linkEmployeeRecords(user);
     await this.tokens.touchLogin(user.id, true);
     return { user: this.publicUser(user), ...(await this.tokens.issue(user)) };

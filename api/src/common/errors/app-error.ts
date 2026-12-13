@@ -35,6 +35,13 @@ export const Errors = {
     ),
   verificationRequired: () =>
     new AppError(HttpStatus.UNAUTHORIZED, 'VERIFICATION_REQUIRED', '휴대폰 인증을 먼저 해 주세요.'),
+  socialFailed: () =>
+    new AppError(HttpStatus.UNAUTHORIZED, 'SOCIAL_FAILED', '소셜 로그인을 마치지 못했어요. 다시 시도해 주세요.'),
+  socialLinkExpired: () =>
+    new AppError(HttpStatus.UNAUTHORIZED, 'SOCIAL_LINK_EXPIRED', '시간이 지났어요. 소셜 로그인부터 다시 해 주세요.'),
+  socialTaken: () =>
+    new AppError(HttpStatus.CONFLICT, 'SOCIAL_TAKEN', '이 소셜 계정은 다른 휴대폰 번호 계정에 붙어 있어요.'),
+  badRedirect: () => new AppError(HttpStatus.BAD_REQUEST, 'BAD_REDIRECT', '돌아올 주소가 올바르지 않아요.'),
   termsRequired: () => new AppError(HttpStatus.BAD_REQUEST, 'TERMS_REQUIRED', '필수 약관에 동의해 주세요.'),
   badCredentials: () =>
     new AppError(HttpStatus.UNAUTHORIZED, 'BAD_CREDENTIALS', '휴대폰 번호 또는 비밀번호가 맞지 않아요.'),
