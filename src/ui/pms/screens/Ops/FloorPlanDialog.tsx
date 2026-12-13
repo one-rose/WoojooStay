@@ -9,36 +9,21 @@ const MAX_PHOTOS = 5;
 /** 올리기 전에 긴 변을 이만큼으로 줄인다 — 글씨는 남고 용량·AI 비용은 줄어든다 */
 const MAX_SIDE = 2000;
 
-/** 체험 모드 예시 — 3~5층 평면도 3장을 읽은 결과 (306호는 글씨가 흐려 확인 필요) */
+/** 체험 모드 예시 — 지금 객실(2~7층) 위에 새로 올린 8~10층 평면도 3장 (public/demo). 906호는 글씨가 흐려 확인 필요 */
+const SAMPLE_PHOTOS = ["8f", "9f", "10f"].map((f) => ({ url: `/demo/floor-plan-${f}.svg` }));
+const sampleFloor = (floor: number, count: number) =>
+  Array.from({ length: count }, (_, i) => {
+    const number = `${floor}${String(i + 1).padStart(2, "0")}`;
+    return { number, floor, roomType: null, unsure: number === "906" ? "글씨가 흐려요" : null, taken: false };
+  });
 const SAMPLE: FloorPlanReading = {
   engine: "openai",
-  rooms: [
-    ...["301", "302", "303", "304", "305", "306", "307"].map((n) => ({
-      number: n,
-      floor: 3,
-      roomType: null,
-      unsure: n === "306" ? "글씨가 흐려요" : null,
-      taken: false,
-    })),
-    ...["401", "402", "403", "404", "405", "406", "407"].map((n) => ({
-      number: n,
-      floor: 4,
-      roomType: null,
-      unsure: null,
-      taken: false,
-    })),
-    ...["501", "502", "503", "504", "505", "506"].map((n) => ({
-      number: n,
-      floor: 5,
-      roomType: null,
-      unsure: null,
-      taken: false,
-    })),
-  ],
-  skipped: ["5층 계단 옆 창고"],
+  rooms: [...sampleFloor(8, 7), ...sampleFloor(9, 7), ...sampleFloor(10, 6)],
+  skipped: ["10층 끝 창고"],
 };
 
-type Photo = { file: File; url: string };
+/** file 이 없으면 체험 모드 예시 평면도 */
+type Photo = { file?: File; url: string };
 /** 확인 결과 — keep: 등록, drop: 뺌, ask: 아직 확인 전 (흐린 호수) */
 type Pick = { number: string; state: "keep" | "drop" | "ask" };
 
@@ -77,7 +62,8 @@ export function FloorPlanDialog({
   onManual: () => void;
   onSubmit: (rooms: RoomInput[]) => void;
 }) {
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  // 체험 모드는 예시 평면도 3장을 미리 넣어 둔다 — 바로 "읽기"를 눌러 볼 수 있게
+  const [photos, setPhotos] = useState<Photo[]>(read ? [] : SAMPLE_PHOTOS);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<FloorPlanReading | null>(null);
   const [rooms, setRooms] = useState<FloorPlanRoom[]>([]);
@@ -111,7 +97,7 @@ export function FloorPlanDialog({
         await new Promise((ok) => setTimeout(ok, 1200));
         r = { ok: true, data: SAMPLE };
       } else {
-        const files = await Promise.all(photos.map((p) => shrink(p.file)));
+        const files = await Promise.all(photos.map((p) => (p.file ? shrink(p.file) : null)));
         if (files.some((f) => !f)) {
           setError("열 수 없는 사진이 있어요. 휴대폰 사진(HEIC)은 JPG로 바꿔서 올려 주세요.");
           return;
@@ -224,7 +210,10 @@ export function FloorPlanDialog({
             )}
           </div>
         )}
-        {!reading && (
+        {!reading && !read && (
+          <p className="op-plan__hint">체험 모드라 예시 평면도(8~10층) 3장을 넣어 뒀어요. 바로 읽어 보세요.</p>
+        )}
+        {!reading && read && (
           <p className="op-plan__hint">호수 글씨가 보이게 위에서 찍어 주세요. JPG, PNG 사진 {MAX_PHOTOS}장까지.</p>
         )}
         {error && <p className="pm-error">{error}</p>}
