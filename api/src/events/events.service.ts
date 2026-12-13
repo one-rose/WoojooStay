@@ -17,6 +17,8 @@ export const EVENT_KINDS = [
   'PAYROLL_CONFIRM',
   'CLOCK_IN',
   'ROOM_STATUS',
+  /** 평면도 사진으로 객실 읽기 (meta: 사진 수 · 찾은 객실 수 · 엔진) */
+  'ROOMS_FLOOR_PLAN',
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

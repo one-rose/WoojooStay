@@ -5,6 +5,8 @@ import type { OpsNote, Room } from '../generated/prisma/client.js';
 import { OpsNoteKind, Role, RoomStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { OpsNoteDto, RoomDto, RoomStatusDto } from './ops.dto.js';
+import { FloorPlanReader } from './floor-plan-reader.js';
+import { sniffReceiptType } from '../expenses/expenses.service.js';
 
 const STATUS_ORDER: RoomStatus[] = [
   RoomStatus.DIRTY,
@@ -48,9 +50,15 @@ const toNote = (n: NoteRow, me: string) => ({
 });
 
 /** 현장 업무 — 객실 상태판(F7-01) · 인수인계(F7-02) · 공지(F7-03) */
+/** AI 가 읽을 수 있는 사진 형식 (HEIC·PDF 는 못 읽음) */
+const FLOOR_PLAN_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
 @Injectable()
 export class OpsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly floorPlan: FloorPlanReader,
+  ) {}
 
   async board(propertyId: string, userId: string, role: Role) {
     const today = kstDate();
@@ -119,6 +127,24 @@ export class OpsService {
       })),
     });
     return { added: rooms.length };
+  }
+
+  /** 평면도 사진 → 층·호수 목록. 이미 등록된 호수는 taken 으로 표시 (저장은 사장님 확인 뒤 addRooms) */
+  async readFloorPlan(propertyId: string, files: { mimetype: string; buffer: Buffer }[]) {
+    if (files.length === 0) throw Errors.floorPlanRequired();
+    for (const f of files) {
+      const sniffed = sniffReceiptType(f.buffer);
+      if (!sniffed || !FLOOR_PLAN_TYPES.includes(sniffed)) throw Errors.floorPlanType();
+    }
+    const reading = await this.floorPlan.read(
+      files.map((f) => ({ buffer: f.buffer, mimeType: sniffReceiptType(f.buffer)! })),
+    );
+    const existing = await this.prisma.room.findMany({
+      where: { propertyId, number: { in: reading.rooms.map((r) => r.number) } },
+      select: { number: true },
+    });
+    const taken = new Set(existing.map((r) => r.number));
+    return { ...reading, rooms: reading.rooms.map((r) => ({ ...r, taken: taken.has(r.number) })) };
   }
 
   async updateRoom(propertyId: string, roomId: string, dto: RoomDto) {

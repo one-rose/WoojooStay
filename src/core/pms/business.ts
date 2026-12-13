@@ -625,7 +625,28 @@ export interface RoomInput {
   roomType?: string;
 }
 
+/** 평면도 사진에서 AI 가 읽은 객실 — 저장 전 사장님 확인용 */
+export interface FloorPlanRoom {
+  number: string;
+  floor: number | null;
+  roomType: string | null;
+  /** 글씨가 흐리거나 짐작한 값이면 이유 — 확인을 받는다 */
+  unsure: string | null;
+  /** 이미 등록된 호수 */
+  taken: boolean;
+}
+
+export interface FloorPlanReading {
+  /** manual = AI 키가 없어 읽지 못함 (직접 입력으로 안내) */
+  engine: "openai" | "anthropic" | "manual";
+  rooms: FloorPlanRoom[];
+  /** 객실이 아니라서 뺀 칸 — 예: 계단 옆 창고 */
+  skipped: string[];
+}
+
 export interface OpsActions {
+  /** 평면도 사진(최대 5장, 필드 이름 files) → 층·호수 읽기. 저장하지 않는다 */
+  readFloorPlan?: (form: FormData) => Promise<ActionResult<FloorPlanReading>>;
   setRoomStatus: (roomId: string, status: RoomStatus, memo?: string) => Promise<ActionResult>;
   addRooms: (rooms: readonly RoomInput[]) => Promise<ActionResult>;
   /** 호수·층·객실 타입 고치기 (사장님·매니저) */

@@ -1,5 +1,21 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Req } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Req,
+  UploadedFiles,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type {} from 'multer';
 import type { Request } from 'express';
 import { CurrentUser, PropertyRoles, type AuthUser } from '../common/decorators/auth.decorators.js';
 import { Role } from '../generated/prisma/enums.js';
@@ -33,6 +49,29 @@ export class OpsController {
   @ApiOperation({ summary: '객실 등록 (여러 개 한 번에)' })
   addRooms(@Param(PID, ParseUUIDPipe) propertyId: string, @Body() dto: RoomsDto) {
     return this.ops.addRooms(propertyId, dto.rooms);
+  }
+
+  @Post('rooms/floor-plan')
+  @HttpCode(200)
+  @PropertyRoles(LEAD)
+  @UseInterceptors(FilesInterceptor('files', 5, { limits: { fileSize: 10 * 1024 * 1024 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string', format: 'binary' } } } },
+  })
+  @ApiOperation({ summary: '평면도 사진(최대 5장)으로 층·호수 읽기 — 저장하지 않고 확인용 목록만 돌려준다' })
+  async readFloorPlan(
+    @Param(PID, ParseUUIDPipe) propertyId: string,
+    @CurrentUser() user: AuthUser,
+    @UploadedFiles() files?: Express.Multer.File[],
+  ) {
+    const r = await this.ops.readFloorPlan(propertyId, files ?? []);
+    await this.events.record('ROOMS_FLOOR_PLAN', {
+      userId: user.id,
+      propertyId,
+      meta: { photos: files?.length ?? 0, rooms: r.rooms.length, engine: r.engine },
+    });
+    return r;
   }
 
   @Put('rooms/:roomId')

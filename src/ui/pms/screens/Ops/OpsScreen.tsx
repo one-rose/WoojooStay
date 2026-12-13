@@ -19,6 +19,7 @@ import {
 import { cx, josa } from "@/shared";
 import { Badge, Card, Field, Icon, Modal, PageHead, PmButton } from "../../components";
 import { NEXT_LABEL, ROOM_LABEL, SHIFT_LABEL, ago, dayLabel, hm } from "./ops-format";
+import { FloorPlanDialog } from "./FloorPlanDialog";
 import "./ops.css";
 
 /** 예시 데이터의 시각은 오후 2시 5분 기준 */
@@ -36,7 +37,7 @@ export function OpsScreen({ data, actions }: { data: OpsData; actions?: OpsActio
   const [rooms, setRooms] = useState(data.rooms);
   const [filter, setFilter] = useState<RoomStatus | "all">("all");
   const [open, setOpen] = useState<RoomUnit | null>(null);
-  const [dialog, setDialog] = useState<"rooms" | "bulk" | "notice" | null>(null);
+  const [dialog, setDialog] = useState<"rooms" | "bulk" | "plan" | "notice" | null>(null);
   /** 호수·타입 고치기 · 삭제 확인 (사장님·매니저) */
   const [editing, setEditing] = useState<RoomUnit | null>(null);
   const [removing, setRemoving] = useState<RoomUnit | null>(null);
@@ -170,7 +171,10 @@ export function OpsScreen({ data, actions }: { data: OpsData; actions?: OpsActio
               <p>호수를 등록하면 청소 필요 → 청소 중 → 점검 대기 → 판매 가능 순서로 상태를 관리할 수 있어요.</p>
               {lead && (
                 <div className="op-empty__actions">
-                  <PmButton variant="navy" icon="door" onClick={() => setDialog("bulk")}>
+                  <PmButton variant="navy" icon="photo" onClick={() => setDialog("plan")}>
+                    평면도 사진으로 등록
+                  </PmButton>
+                  <PmButton variant="ghost" onClick={() => setDialog("bulk")}>
                     객실 한 번에 등록
                   </PmButton>
                   <PmButton variant="ghost" onClick={() => setDialog("rooms")}>
@@ -343,10 +347,26 @@ export function OpsScreen({ data, actions }: { data: OpsData; actions?: OpsActio
           }
         />
       )}
+      {dialog === "plan" && (
+        <FloorPlanDialog
+          read={actions?.readFloorPlan}
+          pending={pending}
+          onClose={() => setDialog(null)}
+          onManual={() => setDialog("bulk")}
+          onSubmit={(list) =>
+            run(
+              () => actions!.addRooms(list),
+              `평면도에서 읽은 객실 ${list.length}개를 등록했어요.`,
+              () => setDialog(null),
+            )
+          }
+        />
+      )}
       {dialog === "rooms" && (
         <AddRoomsDialog
           existing={rooms.map((r) => r.number)}
           pending={pending}
+          onPlan={() => setDialog("plan")}
           onClose={() => setDialog(null)}
           onSubmit={(list) =>
             run(
@@ -939,11 +959,14 @@ function bulkRooms(f: {
 function AddRoomsDialog({
   existing,
   pending,
+  onPlan,
   onClose,
   onSubmit,
 }: {
   existing: readonly string[];
   pending: boolean;
+  /** 평면도 사진으로 등록하기로 바꾸기 */
+  onPlan: () => void;
   onClose: () => void;
   onSubmit: (rooms: { number: string; floor?: number; roomType?: string }[]) => void;
 }) {
@@ -959,6 +982,9 @@ function AddRoomsDialog({
       onClose={onClose}
       footer={
         <>
+          <PmButton variant="quiet" icon="photo" className="op-dlg__plan" onClick={onPlan}>
+            평면도 사진으로
+          </PmButton>
           <PmButton variant="ghost" onClick={onClose}>
             취소
           </PmButton>

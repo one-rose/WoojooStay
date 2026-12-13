@@ -6,6 +6,7 @@ import {
   addNoteAction,
   addRoomsAction,
   pinNoteAction,
+  readFloorPlanAction,
   readNoteAction,
   removeNoteAction,
   removeRoomAction,
@@ -36,6 +37,7 @@ async function Ops() {
           ? {
               setRoomStatus: setRoomStatusAction,
               addRooms: addRoomsAction,
+              readFloorPlan: readFloorPlanAction,
               updateRoom: updateRoomAction,
               removeRoom: removeRoomAction,
               roomLogs: roomLogsAction,

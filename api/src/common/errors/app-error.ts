@@ -83,6 +83,13 @@ export const Errors = {
   badMonth: () => new AppError(HttpStatus.BAD_REQUEST, 'BAD_MONTH', '월은 YYYY-MM 형식이에요.'),
   fileRequired: () => new AppError(HttpStatus.BAD_REQUEST, 'FILE_REQUIRED', '영수증 사진을 올려 주세요.'),
   fileType: () => new AppError(HttpStatus.BAD_REQUEST, 'FILE_TYPE', '사진(JPG·PNG·HEIC) 또는 PDF만 올릴 수 있어요.'),
+  floorPlanRequired: () => new AppError(HttpStatus.BAD_REQUEST, 'FILE_REQUIRED', '평면도 사진을 올려 주세요.'),
+  floorPlanType: () =>
+    new AppError(
+      HttpStatus.BAD_REQUEST,
+      'FILE_TYPE',
+      '평면도는 JPG·PNG·WEBP 사진만 읽을 수 있어요. 휴대폰 사진(HEIC)은 JPG로 바꿔 주세요.',
+    ),
   fileTooLarge: () => new AppError(HttpStatus.BAD_REQUEST, 'FILE_TOO_LARGE', '10MB 이하 파일만 올릴 수 있어요.'),
   receiptRegistered: () => new AppError(HttpStatus.CONFLICT, 'RECEIPT_REGISTERED', '이미 지출로 등록한 영수증이에요.'),
   orderClosed: () => new AppError(HttpStatus.CONFLICT, 'ORDER_CLOSED', '이미 입고되었거나 취소된 발주예요.'),

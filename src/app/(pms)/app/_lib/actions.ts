@@ -8,6 +8,7 @@ import type {
   ChannelId,
   ClockLocation,
   ExpenseInput,
+  FloorPlanReading,
   GuestReview,
   OpsActions,
   PortfolioPeople,
@@ -683,6 +684,20 @@ export async function setRoomStatusAction(roomId: string, status: RoomStatus, me
 
 export async function addRoomsAction(rooms: Parameters<OpsActions["addRooms"]>[0]) {
   return act((api, pid) => api.addRooms(pid, [...rooms]));
+}
+
+/** 평면도 사진(최대 5장) → 층·호수. 저장은 사장님이 확인한 뒤 addRoomsAction 으로 */
+export async function readFloorPlanAction(form: FormData): Promise<ActionResult<FloorPlanReading>> {
+  const { api, propertyId } = await authed();
+  const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length === 0) return { ok: false, message: "평면도 사진을 골라 주세요." };
+  if (files.length > 5) return { ok: false, message: "사진은 5장까지 올릴 수 있어요." };
+  try {
+    const r = await api.readFloorPlan(propertyId, files);
+    return { ok: true, data: { engine: r.engine, rooms: r.rooms, skipped: r.skipped } };
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 export async function updateRoomAction(roomId: string, room: Parameters<OpsActions["updateRoom"]>[1]) {

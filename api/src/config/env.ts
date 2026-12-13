@@ -70,6 +70,16 @@ export class Env {
   @IsString()
   AI_MODEL: string = 'claude-haiku-5-5';
 
+  /** 있으면 평면도 읽기를 OpenAI(GPT-6.3 Astra)로 — 없으면 ANTHROPIC_API_KEY 로 Claude, 둘 다 없으면 직접 입력 */
+  @IsOptional()
+  @IsString()
+  OPENAI_API_KEY?: string;
+
+  /** 평면도 읽기 모델 — 비우면 OpenAI 는 gpt-6.3-astra, Claude 는 AI_MODEL */
+  @IsOptional()
+  @IsString()
+  FLOOR_PLAN_MODEL?: string;
+
   @IsBooleanString()
   SYNC_ENABLED: string = 'false';
 

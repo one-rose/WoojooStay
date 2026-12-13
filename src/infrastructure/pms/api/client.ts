@@ -16,6 +16,13 @@ export class ApiError extends Error {
 /** 토큰이 만료됐을 때 — 화면에서 갱신 경로로 보낸다 */
 export class ApiAuthError extends ApiError {}
 
+/** POST /rooms/floor-plan 응답 */
+export interface ApiFloorPlan {
+  engine: "openai" | "anthropic" | "manual";
+  rooms: { number: string; floor: number | null; roomType: string | null; unsure: string | null; taken: boolean }[];
+  skipped: string[];
+}
+
 export interface ApiTokens {
   accessToken: string;
   refreshToken: string;
@@ -982,6 +989,20 @@ export class PmsApiClient {
   /* 현장 업무 */
   ops(propertyId: string) {
     return this.call<ApiOps>("GET", `/properties/${propertyId}/ops`);
+  }
+  /** 평면도 사진 → 층·호수 (저장 안 함) */
+  async readFloorPlan(propertyId: string, files: File[]) {
+    const form = new FormData();
+    for (const f of files) form.append("files", f);
+    const res = await fetch(`${this.baseUrl.replace(/\/$/, "")}/api/v1/properties/${propertyId}/rooms/floor-plan`, {
+      method: "POST",
+      headers: this.baseHeaders(),
+      body: form,
+      cache: "no-store",
+    });
+    const data = (await res.json().catch(() => ({}))) as ApiFloorPlan & { message?: string; errorCode?: string };
+    if (!res.ok) throw new ApiError(res.status, data.errorCode ?? "UNKNOWN", data.message ?? "평면도를 읽지 못했어요.");
+    return data;
   }
   addRooms(propertyId: string, rooms: { number: string; floor?: number; roomType?: string }[]) {
     return this.call<{ added: number }>("POST", `/properties/${propertyId}/rooms`, { rooms });

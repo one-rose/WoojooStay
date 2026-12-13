@@ -670,3 +670,188 @@
     min-height: var(--pm-touch);
   }
 }
+/* 평면도 사진으로 객실 등록 (Astra 1단계) */
+.op-dlg__plan.pm-btn {
+  margin-right: auto;
+}
+.op-plan__photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--pm-s3);
+}
+.op-plan__photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  margin: 0;
+  border: 1px solid var(--pm-line);
+  border-radius: var(--pm-r-md);
+  overflow: hidden;
+  background: var(--pm-surface-sunken);
+}
+.op-plan__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: multiply; /* 흰 종이 평면도가 바탕에 녹아들게 (규칙 10) */
+}
+.op-plan__x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: oklch(23.7% 0.0195 258.4 / 0.72);
+  color: var(--pm-surface);
+  cursor: pointer;
+}
+.op-plan__add {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  aspect-ratio: 4 / 3;
+  border: 1px dashed var(--pm-line-strong);
+  border-radius: var(--pm-r-md);
+  background: var(--pm-surface-sunken);
+  color: var(--pm-ink-2);
+  font: inherit;
+  font-size: var(--pm-fs-table);
+  font-weight: 600;
+  cursor: pointer;
+}
+.op-plan__add:hover {
+  border-color: var(--pm-ink-2);
+}
+.op-plan__hint {
+  margin-top: var(--pm-s3);
+  font-size: var(--pm-fs-table);
+  color: var(--pm-muted);
+}
+.op-plan__reading {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 36px 12px;
+  text-align: center;
+}
+.op-plan__reading p {
+  font-size: var(--pm-fs-table);
+  color: var(--pm-muted);
+}
+.op-plan__spin {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 6px;
+  border: 3px solid var(--pm-line);
+  border-top-color: var(--pm-info);
+  border-radius: 50%;
+  animation: op-plan-spin 0.9s linear infinite;
+}
+@keyframes op-plan-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .op-plan__spin {
+    animation-duration: 3s;
+  }
+}
+/* 흐린 호수 확인 */
+.op-plan__asks {
+  display: grid;
+  gap: 6px;
+  margin-bottom: var(--pm-s4);
+}
+.op-plan__asks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--pm-r-md);
+  background: var(--pm-warn-bg);
+}
+.op-plan__asks .pm-input {
+  width: 84px;
+  text-align: center;
+  font-weight: 700;
+}
+.op-plan__why {
+  flex: 1;
+  min-width: 120px;
+  font-size: var(--pm-fs-table);
+  color: var(--pm-ink-2);
+}
+/* 층별 객실 — 눌러서 빼기 */
+.op-plan__floors {
+  display: grid;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.op-plan__floors > div {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.op-plan__floors dt {
+  padding-top: 6px;
+  font-size: var(--pm-fs-table);
+  font-weight: 700;
+  color: var(--pm-muted);
+}
+.op-plan__floors dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.op-plan__room {
+  min-width: 52px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--pm-line);
+  border-radius: var(--pm-r-sm);
+  background: var(--pm-info-bg);
+  color: var(--pm-ink);
+  font: inherit;
+  font-size: var(--pm-fs-table);
+  font-weight: 600;
+  cursor: pointer;
+}
+.op-plan__room.is-off {
+  background: var(--pm-surface);
+  color: var(--pm-faint);
+  text-decoration: line-through;
+}
+.op-plan__room.is-ask {
+  border-color: var(--pm-warn);
+  background: var(--pm-warn-bg);
+  color: var(--pm-warn);
+  cursor: default;
+}
+.op-plan__room.is-fixed {
+  border-color: var(--pm-info);
+}
+.op-plan__room.is-taken {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--pm-bad-bg);
+  color: var(--pm-bad);
+  cursor: default;
+}
+@media (max-width: 560px) {
+  .op-plan__floors > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .op-plan__floors dt {
+    padding-top: 0;
+  }
+}
