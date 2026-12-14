@@ -1,7 +1,7 @@
 import type { HomeContent } from "@/core";
 
 /** 우주밸리(숙박업 창업 분석) — 우주밸리 랜딩에도 우주스테이로 가는 메뉴가 있다 */
-const VALLEY_URL = process.env.NEXT_PUBLIC_VALLEY_URL ?? "https://woojoo-valley.vercel.app";
+const VALLEY_URL = process.env.NEXT_PUBLIC_VALLEY_URL ?? "https://43-203-4-200.sslip.io";
 
 /** 홈 화면 문구·숫자 (en) — 문구 수정은 이 파일에서 */
 export const homeContentEn: HomeContent = {
