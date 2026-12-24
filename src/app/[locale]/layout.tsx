@@ -20,7 +20,8 @@ export function generateStaticParams() {
 /** 공유 미리보기 이미지 등 절대 주소의 기준. 도메인이 바뀌면 NEXT_PUBLIC_SITE_URL 로 지정 */
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://uzustay.vercel.app";
 
-const OG_LOCALE: Record<Locale, string> = { ko: "ko_KR", en: "en_US", ja: "ja_JP", zh: "zh_CN" };
+// 일본어 · 중국어 잠시 꺼 둠 — 켤 때 ja: "ja_JP", zh: "zh_CN" 다시 넣기
+const OG_LOCALE: Record<Locale, string> = { ko: "ko_KR", en: "en_US" };
 
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;

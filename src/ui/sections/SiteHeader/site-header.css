@@ -12,6 +12,7 @@
 }
 .header__logo {
   margin-right: auto;
+  flex-shrink: 0; /* 메뉴가 늘어도 로고가 줄지 않게 — 우주밸리와 같은 크기(높이 32px) */
 }
 .header__nav {
   display: flex;
