@@ -2,6 +2,7 @@ import type { Locale, SiteHeaderContent } from "@/core";
 import { Logo } from "../../brand";
 import { Button, Container } from "../../components";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { MobileMenu } from "./MobileMenu";
 import "./site-header.css";
 
 export function SiteHeader({ content, locale }: { content: SiteHeaderContent; locale: Locale }) {
@@ -25,6 +26,7 @@ export function SiteHeader({ content, locale }: { content: SiteHeaderContent; lo
         <Button href={content.cta.href} size="sm">
           {content.cta.label}
         </Button>
+        <MobileMenu content={content} />
       </Container>
     </header>
   );

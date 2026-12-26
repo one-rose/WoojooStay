@@ -200,3 +200,84 @@
     font-size: 13px;
   }
 }
+/* ── 휴대폰·태블릿 메뉴 (가로 메뉴가 숨는 1100px 이하) ── */
+.header {
+  position: relative;
+}
+.header__menu {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .header__menu {
+    display: block;
+    flex: none;
+  }
+}
+.header__menu-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border-radius: 12px;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.header__menu-btn::-webkit-details-marker {
+  display: none;
+}
+.header__menu[open] .header__menu-btn {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+.header__menu-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: grid;
+  padding: 8px 20px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 16px 32px -20px rgba(0, 0, 0, 0.25);
+}
+.header__menu-panel a {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.header__menu-panel a:hover {
+  color: var(--accent);
+}
+.header__menu-panel .header__menu-cta {
+  justify-content: center;
+  margin-top: 16px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+}
+.header__menu-panel .header__menu-cta:hover {
+  color: #fff;
+}
+/* 휴대폰: 이용하기 버튼은 메뉴 안으로 — 로고(우주밸리와 같은 크기) · 언어 · ☰ 만 한 줄에 */
+.header__menu-panel .header__menu-app {
+  display: none;
+}
+@media (max-width: 720px) {
+  .header__inner .header__app {
+    display: none;
+  }
+  .header__menu-panel .header__menu-app {
+    display: flex;
+  }
+  .header__inner .lang {
+    margin-left: auto;
+  }
+}
