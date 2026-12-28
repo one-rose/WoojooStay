@@ -34,15 +34,16 @@
 }
 .brand-sw__bar {
   stroke: var(--logo);
-  stroke-width: 2;
+  stroke-width: 1.6;
   opacity: 0.25;
 }
-.brand-sw__to text {
+/* 다른 서비스 이름 — 로고와 같은 글꼴, 70% 크기, 흐리게 */
+.brand-sw__word {
   fill: var(--logo);
-  opacity: 0.38;
+  opacity: 0.4;
   transition: opacity 0.15s;
 }
-.brand-sw__to:hover text,
-.brand-sw__to:focus-visible text {
+.brand-sw__to:hover .brand-sw__word,
+.brand-sw__to:focus-visible .brand-sw__word {
   opacity: 1;
 }
