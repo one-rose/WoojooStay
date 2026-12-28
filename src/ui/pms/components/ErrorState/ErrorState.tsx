@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/ui/brand";
 import { Icon } from "../Icon/Icon";
 import "../PmButton/pm-button.css";
 import "./error-state.css";
@@ -29,7 +30,7 @@ export function ErrorState({
   digest,
   full,
 }: ErrorStateProps) {
-  return (
+  const card = (
     <section className={full ? "pm-errstate pm-errstate--full" : "pm-errstate"} role="alert">
       <span className="pm-errstate__icon" aria-hidden>
         <Icon name="alert" size={22} />
@@ -51,5 +52,15 @@ export function ErrorState({
       </div>
       {digest && <p className="pm-errstate__digest num">오류 번호 {digest}</p>}
     </section>
+  );
+  if (!full) return card;
+  // 사이드바 없는 전체 화면 — 어느 서비스 화면인지 알 수 있게 로고를 위에 (계약서 화면과 같은 모양)
+  return (
+    <div className="pm-errstate-page">
+      <Link href="/" className="pm-errstate__logo" aria-label="우주스테이 첫 화면으로">
+        <Logo />
+      </Link>
+      {card}
+    </div>
   );
 }

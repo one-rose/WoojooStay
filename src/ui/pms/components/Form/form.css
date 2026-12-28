@@ -96,6 +96,12 @@ textarea.pm-input {
 .pm-switch.is-on {
   background: var(--pm-ok);
 }
+/* 보이는 스위치는 40×24 그대로, 누르는 칸만 44px 로 넓힌다 (휴대폰 누르는 칸 규칙에서 스위치는 빠짐) */
+.pm-switch::before {
+  content: "";
+  position: absolute;
+  inset: -10px -2px;
+}
 .pm-switch__knob {
   position: absolute;
   top: 3px;

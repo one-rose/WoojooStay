@@ -462,3 +462,27 @@
 .ad-pilot__survey dd {
   margin: 0;
 }
+
+/* 휴대폰 — 머리글 한 줄, 업장 상세 창이 오른쪽으로 넘치지 않게 */
+@media (max-width: 640px) {
+  .ad-top {
+    padding: 0 16px;
+  }
+  .ad-top__tag,
+  .ad-top__me small {
+    display: none;
+  }
+  .ad-top__me {
+    white-space: nowrap;
+  }
+  .ad-detail__sec {
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .ad-detail__assign > .pm-input,
+  .ad-detail__assign > select,
+  .ad-detail__date {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}

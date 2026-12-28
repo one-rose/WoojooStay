@@ -68,6 +68,49 @@
   scrollbar-width: thin;
   scrollbar-color: var(--pm-nav-scrollbar) transparent;
 }
+/*
+ * 스크롤되는 메뉴 — 메뉴가 화면보다 길 때만 위·아래 끝을 흐리게 (규칙 6, 세로).
+ * 아래쪽 메뉴("매출선정산")가 칼로 자른 듯 반만 보이던 것. 넘칠 게 없으면 흐리지 않는다.
+ */
+@property --pm-nfade-t {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --pm-nfade-b {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+  .pm-nav__groups {
+    mask-image: linear-gradient(
+      to bottom in oklch,
+      oklch(0% 0 0 / 0) 0,
+      oklch(0% 0 0) var(--pm-nfade-t),
+      oklch(0% 0 0) calc(100% - var(--pm-nfade-b)),
+      oklch(0% 0 0 / 0) 100%
+    );
+    animation: pm-nav-edges linear both;
+    animation-timeline: scroll(self block);
+  }
+}
+@keyframes pm-nav-edges {
+  0% {
+    --pm-nfade-t: 0px;
+    --pm-nfade-b: 40px;
+  }
+  8% {
+    --pm-nfade-t: 28px;
+  }
+  92% {
+    --pm-nfade-b: 40px;
+  }
+  100% {
+    --pm-nfade-t: 28px;
+    --pm-nfade-b: 0px;
+  }
+}
 /* 스크롤되는 메뉴 아래 끝이 잘려 보이도록 — 더 있다는 표시 */
 .pm-nav__groups::-webkit-scrollbar {
   width: 6px;

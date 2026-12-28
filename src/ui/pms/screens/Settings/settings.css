@@ -101,6 +101,48 @@
 .se-noti td .pm-switch {
   display: inline-block;
 }
+/* 휴대폰 — 표를 옆으로 밀어야 스위치가 보이던 것을, 알림마다 한 덩어리(이름 아래 채널 3개)로 */
+@media (max-width: 720px) {
+  .pm-table.se-noti thead {
+    display: none;
+  }
+  .pm-table.se-noti,
+  .pm-table.se-noti tbody {
+    display: block;
+  }
+  .pm-table.se-noti tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 8px;
+    padding: 14px var(--pm-s5);
+    border-bottom: 1px solid var(--pm-line-soft);
+  }
+  .pm-table.se-noti td {
+    border: 0;
+    padding: 0;
+    white-space: normal;
+  }
+  .pm-table.se-noti td:first-child {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+  .pm-table.se-noti td:not(:first-child) {
+    width: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 8px 10px 10px;
+    border-radius: var(--pm-r-sm);
+    background: var(--pm-surface-sunken);
+    text-align: left;
+  }
+  .pm-table.se-noti td:not(:first-child)::before {
+    content: attr(data-label);
+    font-size: var(--pm-fs-cap);
+    color: var(--pm-muted);
+  }
+}
 .se-yes {
   display: inline-block;
   color: var(--pm-ok);

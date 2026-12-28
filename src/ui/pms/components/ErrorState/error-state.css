@@ -16,6 +16,22 @@
   margin: 12dvh auto;
   width: calc(100% - 32px);
 }
+.pm-errstate-page {
+  display: grid;
+  justify-items: center;
+  gap: var(--pm-s5);
+  min-height: 100dvh;
+  align-content: start;
+  padding: 10dvh 16px 48px;
+}
+.pm-errstate-page .pm-errstate--full {
+  margin: 0;
+  width: 100%;
+}
+.pm-errstate__logo .logo {
+  display: block;
+  height: 22px;
+}
 /* 아이콘은 글자 크기로, 동그라미 바탕 없이 */
 .pm-errstate__icon {
   display: inline-flex;

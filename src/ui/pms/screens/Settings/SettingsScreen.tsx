@@ -1024,7 +1024,7 @@ function NotificationsSection({
                     <small className="se-sub">{r.desc}</small>
                   </td>
                   {NOTI_CH.map((c) => (
-                    <td key={c.key}>
+                    <td key={c.key} data-label={c.label}>
                       {/* 아침 요약은 앱 알림으로만 보낸다 */}
                       {r.kind === "summary" && c.key !== "push" ? (
                         <span className="is-muted">–</span>

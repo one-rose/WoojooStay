@@ -82,6 +82,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.pm-stat--icon .pm-stat__value {
+  /* 그림 칸 옆은 더 좁다 — "₩127,555,000" 이 PC 4칸에서 "₩127,555,…" 로 잘리던 것 */
+  font-size: clamp(17px, calc(100cqi / 7.4), var(--pm-fs-kpi));
+}
 .pm-stat__value--text {
   font-size: var(--pm-fs-kpi-text);
   font-weight: 600;

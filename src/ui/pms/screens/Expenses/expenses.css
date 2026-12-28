@@ -104,7 +104,8 @@
   gap: var(--pm-s2);
   margin-top: var(--pm-s5);
 }
-@container pm (max-width: 860px) {
+/* 지출 내역 표(날짜·가맹점·항목·출처·금액·고치기·지우기)가 잘리지 않게 — 노트북 화면(본문 1100px 아래)부터 위아래로 */
+@container pm (max-width: 1100px) {
   .ex-grid {
     grid-template-columns: minmax(0, 1fr);
   }

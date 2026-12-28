@@ -8,6 +8,7 @@
   background: oklch(24% 0.042 261.7 / 0.5);
 }
 .pm-modal__box {
+  min-width: 0;
   /* 규칙 1: 안쪽 둥근 칸 = 바깥 둥글기 − 여백 */
   --pm-pad: var(--pm-s6);
   --pm-r-md: max(4px, calc(var(--pm-r-lg) - var(--pm-pad)));
@@ -66,6 +67,8 @@
 @media (max-width: 720px) {
   .pm-modal {
     place-items: end stretch;
+    /* 안에 넓은 표가 있어도 창이 화면 밖으로 넓어지지 않게 (grid 칸이 내용 너비를 따라가지 않도록) */
+    grid-template-columns: minmax(0, 1fr);
     padding: 0;
   }
   .pm-modal__box,
