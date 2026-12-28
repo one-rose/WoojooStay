@@ -103,3 +103,12 @@ Lightsail **자동 스냅샷**(인스턴스 → 스냅샷 → 자동 스냅샷 �
 | 다시 시작   | `docker compose restart api`                          |
 | DB 접속     | `docker compose exec db psql -U uzustay`              |
 | 디스크 정리 | `docker system prune -f` (안 쓰는 옛 이미지 삭제)     |
+
+## 우주밸리와 같은 서버에 함께 (지금 테스트 서버)
+
+공통 계정 때문에 우주스테이 화면·API·DB 를 우주밸리 서버(43.203.4.200)에 같이 띄운다.
+실행 설정(compose · `.env` · `stay.env` · Caddy)은 **우주밸리 저장소 `deploy/`** 에 있고, 이 저장소는 코드만 `~/uzuStay` 에 둔다.
+
+- 반영은 따로: 이 저장소 push → `.github/workflows/deploy.yml` 이 `deploy/cohost-update.sh` 를 돌려 우주스테이 것(stay-db · stay-api · stay-web)만 다시 띄운다. 우주밸리 push 는 우주밸리 것만.
+- 손으로: `bash ~/uzuStay/deploy/cohost-update.sh --force`
+- Secrets 3개(LIGHTSAIL_HOST · LIGHTSAIL_USER · LIGHTSAIL_KEY)는 우주밸리 저장소와 같은 값.

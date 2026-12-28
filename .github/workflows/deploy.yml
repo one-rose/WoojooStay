@@ -1,0 +1,32 @@
+# main 에 push 하면 Lightsail 서버(우주밸리와 같은 서버)에 접속해서 우주스테이 새 코드를 받고 우주스테이 것만 다시 띄운다.
+# 필요한 Secrets (GitHub 저장소 → Settings → Secrets and variables → Actions) — 우주밸리 저장소와 같은 값:
+#   LIGHTSAIL_HOST  서버 고정 IP (43.203.4.200)
+#   LIGHTSAIL_USER  ubuntu
+#   LIGHTSAIL_KEY   서버의 배포용 개인키 전체 (~/.ssh/gh_deploy)
+name: 서버 반영
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Lightsail 에서 받고 다시 띄우기
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_KEY }}
+          command_timeout: 35m
+          script: |
+            set -e
+            bash ~/uzuStay/deploy/cohost-update.sh
+            cd ~/uzuValley/deploy && docker compose ps --format '{{.Service}} {{.Status}}'
