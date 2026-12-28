@@ -15,7 +15,7 @@ import "./login.css";
  * 로그인 · 가입 · 비밀번호 재설정 — 화면 하나에 질문 하나 (토스 방식), 가운데 한 줄.
  * 가입: 휴대폰 번호 → 인증번호 → 이름·비밀번호·약관. 버튼 이름은 누르면 일어나는 일로 ("인증번호 받기", "가입하고 업장 등록하기").
  */
-type Mode = "login" | "signup" | "reset";
+type Mode = "login" | "signup" | "reset" | "link";
 type Step = "phone" | "code" | "profile";
 
 type TermId = "service" | "privacy" | "marketing";
@@ -31,6 +31,7 @@ const TERM_DOCS: Record<TermId, { title: string; body: readonly string[] }> = {
     title: "서비스 이용약관 (요약, 초안)",
     body: [
       "우주스테이는 숙박업 사장님이 예약 채널의 리뷰·매출·정산 정보를 한곳에서 관리하도록 돕는 서비스예요.",
+      "이 계정으로 우주밸리(숙박업 창업·인수 분석)도 같이 쓸 수 있어요. 회원 정보는 우주스테이 한곳에서 관리해요.",
       "채널 계정 정보는 사장님이 동의한 범위에서 수집·연동에만 쓰고, 언제든 연결을 끊을 수 있어요.",
       "유료 서비스는 첫 달 무료 체험 뒤 사장님이 켜 둔 서비스만 매월 결제돼요. 해지하면 다음 결제일부터 청구되지 않아요.",
       "AI 답글 초안은 사장님이 확인하고 게시하는 것을 원칙으로 하며, 게시한 답글의 책임은 게시한 계정에 있어요.",
@@ -60,9 +61,20 @@ interface LoginScreenProps {
   next?: string;
   /** 위에 보일 안내 (초대 받은 경우, 체험 모드 등) */
   notice?: ReactNode;
-  /** 처음 보여줄 화면 */
-  initialMode?: "login" | "signup";
+  /** 처음 보여줄 화면 — link: 카카오·구글로 처음 들어와 휴대폰 인증할 차례 */
+  initialMode?: "login" | "signup" | "link";
+  /** 켜진 소셜 로그인 (API 서버에 키가 있는 것만) */
+  social?: readonly string[];
+  /** 소셜에서 받은 별명 — 가입 이름 칸에 미리 넣는다 */
+  linkName?: string;
 }
+
+const SOCIAL_LABEL: Record<string, string> = {
+  kakao: "카카오로 계속하기",
+  google: "Google로 계속하기",
+  naver: "네이버로 계속하기",
+};
+const SOCIAL_MARK: Record<string, string> = { kakao: "K", google: "G", naver: "N" };
 
 /** 주소의 ?next= — 앱 안 경로만 */
 const nextFromUrl = () => {
@@ -70,7 +82,14 @@ const nextFromUrl = () => {
   return v && v.startsWith("/app") && !v.startsWith("//") ? v : undefined;
 };
 
-export function LoginScreen({ actions, next: nextProp, notice, initialMode = "login" }: LoginScreenProps) {
+export function LoginScreen({
+  actions,
+  next: nextProp,
+  notice,
+  initialMode = "login",
+  social = [],
+  linkName,
+}: LoginScreenProps) {
   const router = useRouter();
   const target = () => nextProp ?? nextFromUrl();
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -78,7 +97,14 @@ export function LoginScreen({ actions, next: nextProp, notice, initialMode = "lo
   const [left, setLeft] = useState(180);
   const [agreed, setAgreed] = useState<TermId[]>([]);
   const [viewTerm, setViewTerm] = useState<TermId | null>(null);
-  const [form, setForm] = useState({ phone: "", password: "", code: "", name: "", email: "", newPassword: "" });
+  const [form, setForm] = useState({
+    phone: "",
+    password: "",
+    code: "",
+    name: linkName ?? "",
+    email: "",
+    newPassword: "",
+  });
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [devCode, setDevCode] = useState<string | null>(null);
@@ -151,7 +177,7 @@ export function LoginScreen({ actions, next: nextProp, notice, initialMode = "lo
       setError(null);
       if (!form.phone.trim()) return setError("휴대폰 번호를 입력해 주세요.");
       if (actions) {
-        const r = await actions.sendCode(form.phone, mode === "reset" ? "reset" : "signup");
+        const r = await actions.sendCode(form.phone, mode === "reset" ? "reset" : mode === "link" ? "link" : "signup");
         if (!r.ok) return setError(r.message);
         setDevCode(r.data.devCode ?? null);
       }
@@ -200,7 +226,9 @@ export function LoginScreen({ actions, next: nextProp, notice, initialMode = "lo
           mode === "reset" ? "가입한 휴대폰 번호를 알려 주세요" : "휴대폰 번호를 알려 주세요",
           mode === "reset"
             ? "문자로 인증하면 새 비밀번호를 정할 수 있어요."
-            : "이 번호가 아이디가 돼요. 한 번호로 한 계정만 만들 수 있어요.",
+            : mode === "link"
+              ? "처음 한 번만 인증하면 돼요. 이 번호로 가입한 계정이 있으면 거기에 연결해요."
+              : "이 번호가 아이디가 돼요. 한 번호로 한 계정만 만들 수 있어요.",
           backToLogin,
         )}
         <AxTextField
@@ -258,6 +286,63 @@ export function LoginScreen({ actions, next: nextProp, notice, initialMode = "lo
       </form>
     );
 
+  /** 약관 동의 (가입 · 소셜 연결 공통) */
+  const terms = (
+    <div className="au-terms lg4-terms" role="group" aria-label="약관 동의">
+      <div className="au-terms__row">
+        <label className="au-terms__all">
+          <input type="checkbox" checked={allOn} onChange={() => setAgreed(allOn ? [] : TERMS.map((t) => t.id))} />
+          전체 동의
+        </label>
+      </div>
+      {TERMS.map((t) => (
+        <div key={t.id} className="au-terms__row">
+          <label>
+            <input type="checkbox" checked={agreed.includes(t.id)} onChange={() => toggle(t.id)} />
+            <span>
+              <em className={t.required ? "is-req" : undefined}>{t.required ? "(필수)" : "(선택)"}</em> {t.label}
+            </span>
+          </label>
+          <button
+            type="button"
+            className="au-terms__view"
+            onClick={() => setViewTerm(t.id)}
+            aria-label={`${t.label} 보기`}
+          >
+            보기
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+
+  /** 카카오·구글 — 우주밸리와 같은 계정 */
+  const socialButtons = social.length > 0 && (
+    <div className="lg4-social" aria-label="간편 로그인">
+      <p className="lg4-social__or">
+        <span>또는</span>
+      </p>
+      {social.map((p) => (
+        <a
+          key={p}
+          className={cx("lg4-social__btn", `lg4-social__btn--${p}`)}
+          href={`/app/oauth/${p}/start`}
+          onClick={(e) => {
+            // 돌아갈 곳(?next=)은 누를 때 주소창에서 읽는다 — 서버 그림에는 window 가 없다
+            const n = target();
+            if (n) e.currentTarget.href = `/app/oauth/${p}/start?next=${encodeURIComponent(n)}`;
+          }}
+        >
+          <span className="lg4-social__mark" aria-hidden="true">
+            {SOCIAL_MARK[p] ?? p[0]?.toUpperCase()}
+          </span>
+          {SOCIAL_LABEL[p] ?? p}
+        </a>
+      ))}
+      <p className="lg4-social__note">우주밸리와 같은 계정이에요. 한 번 가입하면 두 서비스 모두 쓸 수 있어요.</p>
+    </div>
+  );
+
   let screen: ReactNode;
   if (mode === "login") {
     screen = (
@@ -300,6 +385,7 @@ export function LoginScreen({ actions, next: nextProp, notice, initialMode = "lo
             처음이에요, 가입할게요
           </button>
         </nav>
+        {socialButtons}
       </form>
     );
   } else if (mode === "reset") {
@@ -336,13 +422,59 @@ export function LoginScreen({ actions, next: nextProp, notice, initialMode = "lo
           </div>
         </form>
       );
-  } else {
+  } else if (mode === "link") {
     screen =
       step !== "profile" ? (
         phoneSteps(
           () => go("login"),
           () => setStep("profile"),
         )
+      ) : (
+        <form
+          className="lg4-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!actions?.linkSocial) return router.push(target() ?? "/app");
+            const link = actions.linkSocial;
+            run(() =>
+              link(
+                { phone: form.phone, code: form.code, name: form.name, marketing: agreed.includes("marketing") },
+                target(),
+              ),
+            );
+          }}
+        >
+          {head("이름을 확인해 주세요", "이 번호로 가입한 계정이 있으면 이름은 그대로 두고 연결만 해요.", () =>
+            setStep("code"),
+          )}
+          <AxTextField
+            label="이름"
+            placeholder="이름"
+            autoComplete="name"
+            autoFocus
+            value={form.name}
+            onChange={set("name")}
+          />
+          {terms}
+          {errorLine}
+          <div className="lg4-cta">
+            <AxButton variant="brand" type="submit" disabled={!requiredOk} loading={pending} className="lg4-submit">
+              연결하고 시작하기
+            </AxButton>
+            {!requiredOk && <p className="au-submit-hint">필수 약관에 동의하면 시작할 수 있어요.</p>}
+          </div>
+        </form>
+      );
+  } else {
+    screen =
+      step !== "profile" ? (
+        <>
+          {phoneSteps(
+            () => go("login"),
+            () => setStep("profile"),
+          )}
+          {step === "phone" && socialButtons}
+        </>
       ) : (
         <form
           className="lg4-form"
@@ -383,36 +515,7 @@ export function LoginScreen({ actions, next: nextProp, notice, initialMode = "lo
             onChange={set("email")}
           />
 
-          <div className="au-terms lg4-terms" role="group" aria-label="약관 동의">
-            <div className="au-terms__row">
-              <label className="au-terms__all">
-                <input
-                  type="checkbox"
-                  checked={allOn}
-                  onChange={() => setAgreed(allOn ? [] : TERMS.map((t) => t.id))}
-                />
-                전체 동의
-              </label>
-            </div>
-            {TERMS.map((t) => (
-              <div key={t.id} className="au-terms__row">
-                <label>
-                  <input type="checkbox" checked={agreed.includes(t.id)} onChange={() => toggle(t.id)} />
-                  <span>
-                    <em className={t.required ? "is-req" : undefined}>{t.required ? "(필수)" : "(선택)"}</em> {t.label}
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  className="au-terms__view"
-                  onClick={() => setViewTerm(t.id)}
-                  aria-label={`${t.label} 보기`}
-                >
-                  보기
-                </button>
-              </div>
-            ))}
-          </div>
+          {terms}
 
           {errorLine}
           <div className="lg4-cta">

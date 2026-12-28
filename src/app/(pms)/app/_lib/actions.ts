@@ -140,7 +140,7 @@ async function authed() {
 
 export async function sendCodeAction(
   phone: string,
-  purpose: "signup" | "reset" = "signup",
+  purpose: "signup" | "reset" | "link" = "signup",
 ): Promise<ActionResult<{ devCode?: string }>> {
   try {
     const r = await (await serverApi()).sendCode(phone, purpose);
@@ -178,6 +178,31 @@ export async function loginAction(
     const res = await (await serverApi()).login(phone, password);
     await saveTokens(res);
     if (next?.startsWith("/app/invite")) return { ok: true, data: { next } };
+    return { ok: true, data: { next: await afterLogin(res.accessToken, next) } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** 카카오·구글로 처음 들어온 사람 — 휴대폰 인증 후 그 번호 계정에 붙인다 (번호 계정이 없으면 새로 만든다) */
+export async function linkSocialAction(
+  input: { phone: string; code: string; name: string; marketing: boolean },
+  next?: string,
+): Promise<ActionResult<{ next: string }>> {
+  const jar = await cookies();
+  const linkToken = jar.get(COOKIE.link)?.value;
+  if (!linkToken) return { ok: false, message: "시간이 지났어요. 카카오·구글 로그인을 다시 눌러 주세요." };
+  try {
+    const api = await serverApi();
+    const { verificationToken } = await api.verifyCode(input.phone, "link", input.code);
+    const res = await api.socialLink({
+      linkToken,
+      verificationToken,
+      name: input.name.trim() || undefined,
+      agreements: { terms: true, privacy: true, marketing: input.marketing },
+    });
+    jar.delete(COOKIE.link);
+    await saveTokens(res);
     return { ok: true, data: { next: await afterLogin(res.accessToken, next) } };
   } catch (e) {
     return fail(e);

@@ -204,3 +204,65 @@
   display: inline-block;
   vertical-align: -2px;
 }
+
+/* 카카오·구글 간편 로그인 — 각 회사 버튼 색 안내를 따른다 (우주밸리와 같은 계정) */
+.lg4-social {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.lg4-social__or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--pm-muted, oklch(0.551 0.023 264.4));
+}
+.lg4-social__or::before,
+.lg4-social__or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: oklch(0 0 0 / 0.12);
+}
+.lg4-social__btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.lg4-social__btn--kakao {
+  background: oklch(0.914 0.191 101.4);
+  color: oklch(0 0 0 / 0.85);
+}
+.lg4-social__btn--google {
+  background: oklch(1 0 0);
+  color: oklch(0.239 0 0);
+  box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.12);
+}
+.lg4-social__btn--naver {
+  background: oklch(0.725 0.201 149.5);
+  color: oklch(1 0 0);
+}
+.lg4-social__mark {
+  position: absolute;
+  left: 18px;
+  font-weight: 800;
+}
+.lg4-social__btn:focus-visible {
+  outline: 2px solid var(--pm-brand, oklch(0.679 0.215 39.5));
+  outline-offset: 2px;
+}
+.lg4-social__note {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--pm-muted, oklch(0.551 0.023 264.4));
+  text-align: center;
+}

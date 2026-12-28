@@ -673,10 +673,10 @@ export class PmsApiClient {
   }
 
   /* 인증 */
-  sendCode(phone: string, purpose: "signup" | "reset") {
+  sendCode(phone: string, purpose: "signup" | "reset" | "link") {
     return this.call<{ expiresIn: number; devCode?: string }>("POST", "/auth/phone/send-code", { phone, purpose });
   }
-  verifyCode(phone: string, purpose: "signup" | "reset", code: string) {
+  verifyCode(phone: string, purpose: "signup" | "reset" | "link", code: string) {
     return this.call<{ verificationToken: string }>("POST", "/auth/phone/verify", { phone, purpose, code });
   }
   signup(body: {
@@ -690,6 +690,28 @@ export class PmsApiClient {
   }
   login(phone: string, password: string) {
     return this.call<ApiTokens & { user: ApiUser }>("POST", "/auth/login", { phone, password });
+  }
+  /* 소셜 로그인 — 공통 계정(우주스테이 · 우주밸리). 처음이면 linkToken 을 받아 휴대폰 인증 후 붙인다 */
+  socialProviders() {
+    return this.call<string[]>("GET", "/auth/social/providers");
+  }
+  socialAuthorizeUrl(provider: string, redirectUri: string, state: string) {
+    const q = new URLSearchParams({ redirectUri, state });
+    return this.call<{ url: string }>("GET", `/auth/social/${encodeURIComponent(provider)}/authorize-url?${q}`);
+  }
+  socialLogin(provider: string, body: { code: string; redirectUri: string; state: string }) {
+    return this.call<
+      | (ApiTokens & { linked: true; user: ApiUser })
+      | { linked: false; linkToken: string; nickname: string | null }
+    >("POST", `/auth/social/${encodeURIComponent(provider)}`, body);
+  }
+  socialLink(body: {
+    linkToken: string;
+    verificationToken: string;
+    name?: string;
+    agreements?: { terms: boolean; privacy: boolean; marketing: boolean };
+  }) {
+    return this.call<ApiTokens & { user: ApiUser }>("POST", "/auth/social/link", body);
   }
   refresh(refreshToken: string) {
     return this.call<ApiTokens>("POST", "/auth/refresh", { refreshToken });

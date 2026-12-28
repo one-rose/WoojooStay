@@ -14,6 +14,10 @@ export const COOKIE = {
   onboarding: "uz_onb",
   /** 토스 카드 등록 창 확인값 (등록 시작 → 돌아올 때 대조, 15분) */
   card: "uz_card",
+  /** 소셜 로그인 확인값 (시작 → 돌아올 때 대조, 10분) */
+  oauth: "uz_oauth",
+  /** 처음 쓰는 소셜 로그인 — 휴대폰 인증 뒤 붙일 linkToken (10분) */
+  link: "uz_link",
 } as const;
 
 /** src/proxy.ts 가 넣어 주는 지금 경로 (갱신 후 돌아올 곳) */

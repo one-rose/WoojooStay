@@ -151,12 +151,17 @@ export interface PropertyInput {
 
 /** 로그인·가입 화면이 부르는 서버 동작 — 없으면 화면만 동작하는 시안 모드 */
 export interface AuthActions {
-  sendCode: (phone: string, purpose?: "signup" | "reset") => Promise<ActionResult<{ devCode?: string }>>;
+  sendCode: (phone: string, purpose?: "signup" | "reset" | "link") => Promise<ActionResult<{ devCode?: string }>>;
   /** next: 가입·로그인 뒤 돌아갈 곳 (초대 수락 화면 등) */
   signup: (input: SignupInput, next?: string) => Promise<ActionResult<{ next: string }>>;
   login: (phone: string, password: string, next?: string) => Promise<ActionResult<{ next: string }>>;
   /** 휴대폰 인증(reset) 후 새 비밀번호 */
   resetPassword: (phone: string, code: string, password: string) => Promise<ActionResult>;
+  /** 카카오·구글로 처음 들어온 사람 — 휴대폰 인증(link) 후 그 번호 계정에 붙이기 (없으면 새 계정) */
+  linkSocial?: (
+    input: { phone: string; code: string; name: string; marketing: boolean },
+    next?: string,
+  ) => Promise<ActionResult<{ next: string }>>;
 }
 
 /** 직원 초대 수락 (문자 링크 /app/invite?token=…) */
