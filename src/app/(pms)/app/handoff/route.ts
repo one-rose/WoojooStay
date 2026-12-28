@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ApiError, isLiveApi } from "@/infrastructure";
 import { safeAppPath } from "@/shared";
 import { COOKIE, cookieOptions, serverApi } from "../_lib/session";
+import { siteOrigin } from "@/app/site-origin";
 
 /** 코드 모양 — API 가 만드는 base64url 43자 (그 밖은 API 를 부르지 않고 거절) */
 const CODE = /^[\w-]{20,100}$/;
@@ -23,7 +24,7 @@ const plain = (status: number, text: string) =>
  * 웹은 앱과 따로 된 새 로그인(새 리프레시 토큰)을 받는다.
  */
 export async function GET(req: NextRequest) {
-  if (!isLiveApi) return NextResponse.redirect(new URL("/app", req.url));
+  if (!isLiveApi) return NextResponse.redirect(new URL("/app", siteOrigin(req)));
   const code = req.nextUrl.searchParams.get("code") ?? "";
   if (!CODE.test(code)) return plain(400, "화면을 여는 링크가 올바르지 않아요. 앱에서 다시 눌러 주세요.");
   try {
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest) {
     jar.set(COOKIE.access, t.accessToken, cookieOptions(Math.max(60, t.expiresIn - 30)));
     jar.set(COOKIE.refresh, t.refreshToken, cookieOptions(30 * 86_400));
     if (t.propertyId) jar.set(COOKIE.property, t.propertyId, cookieOptions(30 * 86_400));
-    const res = NextResponse.redirect(new URL(safeAppPath(t.path), req.url));
+    const res = NextResponse.redirect(new URL(safeAppPath(t.path), siteOrigin(req)));
     res.headers.set("cache-control", "no-store");
     res.headers.set("referrer-policy", "no-referrer");
     return res;

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AdminAuthActions } from "@/core";
@@ -32,7 +33,9 @@ export function AdminLoginScreen({ actions }: { actions?: AdminAuthActions }) {
   return (
     <div className="lg4">
       <header className="lg4-top">
-        <Logo className="lg4-logo" />
+        <Link href="/" aria-label="우주스테이 소개로">
+          <Logo className="lg4-logo" />
+        </Link>
       </header>
       <main className="lg4-main">
         <div>

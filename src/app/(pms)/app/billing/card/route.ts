@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { isLiveApi } from "@/infrastructure";
 import { COOKIE, readSession, serverApi } from "../../_lib/session";
+import { siteOrigin } from "@/app/site-origin";
 
 /** 등록 시작 때 쿠키에 둔 확인값과 돌아온 주소의 ?state= 가 같은지 (같은 업장으로 시작했는지도) */
 function sameState(cookie: string | undefined, state: string | null, propertyId: string): boolean {
@@ -20,7 +21,7 @@ function sameState(cookie: string | undefined, state: string | null, propertyId:
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   const back = (params: Record<string, string>) =>
-    NextResponse.redirect(new URL(`/app/settings/billing?${new URLSearchParams(params)}`, req.url), 303);
+    NextResponse.redirect(new URL(`/app/settings/billing?${new URLSearchParams(params)}`, siteOrigin(req)), 303);
   if (!isLiveApi) return back({});
   // 확인값은 한 번만 — 성공·실패 어느 쪽이든 지운다
   const jar = await cookies();
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
   if (q.get("fail")) return back({ cardError: /CANCEL/i.test(q.get("code") ?? "") ? "cancel" : "failed" });
 
   const s = await readSession();
-  if (!s.accessToken) return NextResponse.redirect(new URL("/app/login", req.url), 303);
+  if (!s.accessToken) return NextResponse.redirect(new URL("/app/login", siteOrigin(req)), 303);
   const authKey = q.get("authKey");
   // 다른 업장으로 받은 인증이 섞이지 않도록 지금 고른 업장과 맞는지 확인
   if (!authKey || !s.propertyId || q.get("customerKey") !== s.propertyId) return back({ cardError: "mismatch" });

@@ -3,6 +3,7 @@ import { isLiveApi } from "@/infrastructure";
 import { safeAppPath } from "@/shared";
 import { COOKIE, cookieOptions, serverApi } from "../../../_lib/session";
 import { callbackUri, isProvider } from "../../oauth";
+import { siteOrigin } from "@/app/site-origin";
 
 /**
  * 카카오·구글에서 돌아온 곳.
@@ -11,7 +12,7 @@ import { callbackUri, isProvider } from "../../oauth";
  */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ provider: string }> }) {
   const { provider } = await ctx.params;
-  const go = (path: string) => NextResponse.redirect(new URL(path, req.url));
+  const go = (path: string) => NextResponse.redirect(new URL(path, siteOrigin(req)));
   const raw = req.cookies.get(COOKIE.oauth)?.value;
   let saved: { state?: string; provider?: string; next?: string } = {};
   try {

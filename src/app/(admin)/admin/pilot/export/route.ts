@@ -4,6 +4,7 @@ import type { AdminPilotKpi, AdminPilotWeek } from "@/core";
 import { ApiAuthError, demoAdminPilot, isLiveApi, pmsApi, toAdminPilotKpi } from "@/infrastructure";
 import { csvCell } from "@/shared";
 import { ADMIN_COOKIE } from "../../_lib/session";
+import { siteOrigin } from "@/app/site-origin";
 
 /**
  * 실증 KPI 내려받기 (CSV) — 엑셀에서 한글이 깨지지 않게 BOM, 글자 칸은 수식으로 읽히지 않게 csvCell.
@@ -14,11 +15,11 @@ export async function GET(req: NextRequest) {
   let kpi: AdminPilotKpi;
   if (isLiveApi) {
     const token = (await cookies()).get(ADMIN_COOKIE)?.value;
-    if (!token) return NextResponse.redirect(new URL("/admin/login", req.url), 303);
+    if (!token) return NextResponse.redirect(new URL("/admin/login", siteOrigin(req)), 303);
     try {
       kpi = toAdminPilotKpi(await pmsApi(token).adminPilot(group));
     } catch (e) {
-      if (e instanceof ApiAuthError) return NextResponse.redirect(new URL("/admin/login", req.url), 303);
+      if (e instanceof ApiAuthError) return NextResponse.redirect(new URL("/admin/login", siteOrigin(req)), 303);
       throw e;
     }
   } else {

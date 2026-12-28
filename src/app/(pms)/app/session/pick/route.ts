@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ApiAuthError, ApiError, isLiveApi } from "@/infrastructure";
 import { safeAppPath } from "@/shared";
 import { COOKIE, cookieOptions, serverApi } from "../../_lib/session";
+import { siteOrigin } from "@/app/site-origin";
 
 /**
  * 업장 다시 고르기 — 업장 쿠키(uz_pid)가 없거나 내 업장 목록에 없을 때 화면이 여기로 보낸다
@@ -18,7 +19,7 @@ import { COOKIE, cookieOptions, serverApi } from "../../_lib/session";
  */
 export async function GET(req: NextRequest) {
   const next = safeAppPath(req.nextUrl.searchParams.get("next"));
-  const go = (path: string) => NextResponse.redirect(new URL(path, req.url));
+  const go = (path: string) => NextResponse.redirect(new URL(path, siteOrigin(req)));
   if (!isLiveApi) return go(next);
 
   const jar = await cookies();

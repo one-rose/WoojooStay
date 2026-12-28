@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isLiveApi } from "@/infrastructure";
 import { readSession, serverApi } from "../../_lib/session";
+import { siteOrigin } from "@/app/site-origin";
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** 그대로 흘려보낼 API 응답 머리글 — 토큰·쿠키 같은 것은 넘기지 않는다 */
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/app/receipts/[id
   if (!s.accessToken) {
     // 리프레시 토큰이 있으면 갱신 후 다시 이 주소로
     const to = s.refreshToken ? `/app/session/refresh?next=${encodeURIComponent(here)}` : "/app/login";
-    return NextResponse.redirect(new URL(to, req.url), 303);
+    return NextResponse.redirect(new URL(to, siteOrigin(req)), 303);
   }
   if (!s.propertyId) return new NextResponse("업장을 먼저 골라 주세요.", { status: 400 });
   let res: Response;
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/app/receipts/[id
   }
   if (res.status === 401)
     return NextResponse.redirect(
-      new URL(`/app/session/refresh?next=${encodeURIComponent(here)}&stale=1`, req.url),
+      new URL(`/app/session/refresh?next=${encodeURIComponent(here)}&stale=1`, siteOrigin(req)),
       303,
     );
   if (!res.ok || !res.body) {
