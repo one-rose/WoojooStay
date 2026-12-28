@@ -8,6 +8,7 @@ import { Logo } from "@/ui/brand";
 import { cx, formatPhoneInput } from "@/shared";
 import { Icon, Modal } from "../../components";
 import { AxButton, AxTextField } from "../../components/Astryx";
+import { SocialMark } from "./SocialMark";
 import "./auth.css";
 import "./login.css";
 
@@ -74,7 +75,6 @@ const SOCIAL_LABEL: Record<string, string> = {
   google: "Google로 계속하기",
   naver: "네이버로 계속하기",
 };
-const SOCIAL_MARK: Record<string, string> = { kakao: "K", google: "G", naver: "N" };
 
 /** 주소의 ?next= — 앱 안 경로만 */
 const nextFromUrl = () => {
@@ -333,9 +333,7 @@ export function LoginScreen({
             if (n) e.currentTarget.href = `/app/oauth/${p}/start?next=${encodeURIComponent(n)}`;
           }}
         >
-          <span className="lg4-social__mark" aria-hidden="true">
-            {SOCIAL_MARK[p] ?? p[0]?.toUpperCase()}
-          </span>
+          <SocialMark provider={p} className="lg4-social__mark" />
           {SOCIAL_LABEL[p] ?? p}
         </a>
       ))}
