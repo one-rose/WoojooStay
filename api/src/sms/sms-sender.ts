@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 
 /** 문자 발송 — 실제 업체(알리고·NHN 등) 정해지면 이 인터페이스로 구현을 바꿔 끼운다 */
@@ -50,6 +51,51 @@ export class AligoSmsSender extends SmsSender {
     if (Number(body.result_code) !== 1) {
       this.logger.error(`문자 발송 실패 [${phone}] ${body.result_code} ${body.message ?? res.status}`);
       throw new Error(`문자 발송 실패: ${body.message ?? res.status}`);
+    }
+  }
+}
+
+/**
+ * 솔라피 문자 (https://solapi.com) — 90바이트 넘으면 솔라피가 알아서 LMS 로 보낸다.
+ * 인증: HMAC-SHA256(시크릿, 날짜+솔트). 발신번호는 솔라피에 미리 등록한 번호만 된다.
+ */
+export class SolapiSmsSender extends SmsSender {
+  private readonly logger = new Logger('SolapiSms');
+
+  constructor(
+    private readonly cfg: { apiKey: string; apiSecret: string; sender: string },
+    private readonly endpoint = 'https://api.solapi.com/messages/v4/send',
+  ) {
+    super();
+  }
+
+  authHeader(date = new Date().toISOString(), salt = randomBytes(16).toString('hex')): string {
+    const signature = createHmac('sha256', this.cfg.apiSecret)
+      .update(date + salt)
+      .digest('hex');
+    return `HMAC-SHA256 apiKey=${this.cfg.apiKey}, date=${date}, salt=${salt}, signature=${signature}`;
+  }
+
+  async send(phone: string, text: string): Promise<void> {
+    const res = await fetch(this.endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: this.authHeader() },
+      body: JSON.stringify({
+        message: { to: phone.replace(/\D/g, ''), from: this.cfg.sender.replace(/\D/g, ''), text },
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const body = (await res.json().catch(() => ({}))) as {
+      statusCode?: string;
+      statusMessage?: string;
+      errorCode?: string;
+      errorMessage?: string;
+    };
+    // 접수 성공은 statusCode 2000, 실패는 HTTP 4xx + errorCode
+    if (!res.ok || (body.statusCode && body.statusCode !== '2000')) {
+      const why = body.errorMessage ?? body.statusMessage ?? String(res.status);
+      this.logger.error(`문자 발송 실패 [${phone}] ${body.errorCode ?? body.statusCode ?? res.status} ${why}`);
+      throw new Error(`문자 발송 실패: ${why}`);
     }
   }
 }

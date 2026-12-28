@@ -13,6 +13,8 @@ async function bootstrap() {
     ALIGO_API_KEY: config.get('ALIGO_API_KEY', { infer: true }),
     ALIGO_USER_ID: config.get('ALIGO_USER_ID', { infer: true }),
     SMS_SENDER: config.get('SMS_SENDER', { infer: true }),
+    SOLAPI_API_KEY: config.get('SOLAPI_API_KEY', { infer: true }),
+    SOLAPI_API_SECRET: config.get('SOLAPI_API_SECRET', { infer: true }),
     TOSS_SECRET_KEY: config.get('TOSS_SECRET_KEY', { infer: true }),
     NTS_SERVICE_KEY: config.get('NTS_SERVICE_KEY', { infer: true }),
     ANTHROPIC_API_KEY: config.get('ANTHROPIC_API_KEY', { infer: true }),

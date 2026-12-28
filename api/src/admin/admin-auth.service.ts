@@ -12,7 +12,13 @@ export const ADMIN_TTL_SECONDS = 8 * 60 * 60;
 // 없는 아이디여도 같은 시간이 걸리도록 비교에 쓰는 해시
 const DUMMY_HASH = bcrypt.hashSync('woojoo-not-a-password', 10);
 
-export function toAdminView(a: { id: string; loginId: string; name: string; role: AdminRole; lastLoginAt: Date | null }) {
+export function toAdminView(a: {
+  id: string;
+  loginId: string;
+  name: string;
+  role: AdminRole;
+  lastLoginAt: Date | null;
+}) {
   return { id: a.id, loginId: a.loginId, name: a.name, role: a.role, lastLoginAt: a.lastLoginAt };
 }
 

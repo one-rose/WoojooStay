@@ -133,6 +133,15 @@ export class Env {
   @IsString()
   NTS_SERVICE_KEY?: string;
 
+  /** 솔라피 문자 — 키·시크릿과 SMS_SENDER 가 있으면 알리고보다 먼저 쓴다 */
+  @IsOptional()
+  @IsString()
+  SOLAPI_API_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  SOLAPI_API_SECRET?: string;
+
   /** 알리고 문자 — 세 값이 모두 있어야 실제로 보낸다 (발신번호 사전 등록 · 서버 IP 등록 필요) */
   @IsOptional()
   @IsString()
@@ -212,11 +221,18 @@ export class Env {
   SUPPORT_PHONE?: string;
 }
 
+/** 실제 문자 업체 키가 다 있는지 — 솔라피 또는 알리고 */
+export function hasSms(
+  env: Pick<Env, 'SMS_SENDER' | 'SOLAPI_API_KEY' | 'SOLAPI_API_SECRET' | 'ALIGO_API_KEY' | 'ALIGO_USER_ID'>,
+): boolean {
+  if (!env.SMS_SENDER) return false;
+  return Boolean((env.SOLAPI_API_KEY && env.SOLAPI_API_SECRET) || (env.ALIGO_API_KEY && env.ALIGO_USER_ID));
+}
+
 /** 키가 없어 개발용 가짜로 동작하는 외부 연동 목록 */
 export function fakeIntegrations(env: Env): string[] {
   const fakes: string[] = [];
-  if (!env.ALIGO_API_KEY || !env.ALIGO_USER_ID || !env.SMS_SENDER)
-    fakes.push('문자(ALIGO_API_KEY·ALIGO_USER_ID·SMS_SENDER)');
+  if (!hasSms(env)) fakes.push('문자(SOLAPI_API_KEY·SOLAPI_API_SECRET·SMS_SENDER)');
   if (!env.TOSS_SECRET_KEY) fakes.push('정기결제(TOSS_SECRET_KEY)');
   if (!env.NTS_SERVICE_KEY) fakes.push('사업자 상태조회(NTS_SERVICE_KEY)');
   if (!env.ANTHROPIC_API_KEY) fakes.push('AI 답글(ANTHROPIC_API_KEY)');
@@ -245,7 +261,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   if (env.NODE_ENV === 'production' && env.ALLOW_FAKE_INTEGRATIONS !== 'true') {
     const missing: string[] = [];
     if (!env.TOSS_SECRET_KEY) missing.push('TOSS_SECRET_KEY');
-    for (const k of ['ALIGO_API_KEY', 'ALIGO_USER_ID', 'SMS_SENDER'] as const) if (!env[k]) missing.push(k);
+    if (!hasSms(env)) missing.push('SOLAPI_API_KEY·SOLAPI_API_SECRET·SMS_SENDER');
     if (missing.length) {
       throw new Error(
         `운영(production)인데 외부 연동 키가 없습니다: ${missing.join(', ')}\n` +

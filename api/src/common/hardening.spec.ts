@@ -64,7 +64,7 @@ describe('DB 오류 → 응답', () => {
 
 describe('운영 환경 변수', () => {
   it('운영에서 결제·문자 키가 없으면 시작하지 않는다 (일부러 허용하면 시작)', () => {
-    expect(() => validateEnv({ ...baseEnv, NODE_ENV: 'production' })).toThrow(/TOSS_SECRET_KEY.*ALIGO_API_KEY/s);
+    expect(() => validateEnv({ ...baseEnv, NODE_ENV: 'production' })).toThrow(/TOSS_SECRET_KEY.*SOLAPI_API_KEY/s);
     expect(() => validateEnv({ ...baseEnv, NODE_ENV: 'production', ALLOW_FAKE_INTEGRATIONS: 'true' })).not.toThrow();
     expect(() =>
       validateEnv({
@@ -74,6 +74,16 @@ describe('운영 환경 변수', () => {
         ALIGO_API_KEY: 'k',
         ALIGO_USER_ID: 'u',
         SMS_SENDER: '0212345678',
+      }),
+    ).not.toThrow();
+    expect(() =>
+      validateEnv({
+        ...baseEnv,
+        NODE_ENV: 'production',
+        TOSS_SECRET_KEY: 'live_sk',
+        SOLAPI_API_KEY: 'k',
+        SOLAPI_API_SECRET: 's',
+        SMS_SENDER: '01012345678',
       }),
     ).not.toThrow();
     expect(validateEnv({ ...baseEnv }).TRIAL_DAYS).toBe(30);

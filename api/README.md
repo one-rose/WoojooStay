@@ -60,7 +60,8 @@ pnpm start:dev                # http://localhost:4000
 | `SYNC_ENABLED` | `true` 면 30분마다 채널 자동 수집 + 매일 9시 정기결제 |
 | `UPLOAD_DIR` | 영수증 사진 저장 폴더 (기본 `./uploads`, 운영은 도커 볼륨) |
 | `NTS_SERVICE_KEY` | 국세청 사업자 상태조회 (공공데이터포털). 비우면 검증번호만 확인 |
-| `ALIGO_API_KEY` · `ALIGO_USER_ID` · `SMS_SENDER` | 알리고 문자. 셋 다 있어야 실제 발송, 비우면 로그만 |
+| `SOLAPI_API_KEY` · `SOLAPI_API_SECRET` · `SMS_SENDER` | 솔라피 문자. 셋 다 있어야 실제 발송, 비우면 로그만 |
+| `ALIGO_API_KEY` · `ALIGO_USER_ID` | 솔라피 대신 알리고를 쓸 때 (`SMS_SENDER` 같이) |
 | `TOSS_SECRET_KEY` | 토스페이먼츠 자동결제. 비우면 개발용 가짜 PG (화면 쪽은 `TOSS_CLIENT_KEY`) |
 | `SMS_ALERTS_ENABLED` | `true` 면 급한 알림(저평점 리뷰·채널 연동 끊김)을 사장님·매니저에게 문자로도. 알림 설정에서 '문자·알림톡' 을 끈 사람은 빼요 |
 | `WEB_ORIGIN` | 화면 주소 (CORS, 쉼표로 여러 개). 문자로 보내는 초대·근로계약서 링크는 **첫 번째 주소**로 만든다 (`https://…/app/invite?token=` · `/app/contract/:token`) |
