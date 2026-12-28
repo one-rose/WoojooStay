@@ -282,9 +282,19 @@
   }
 }
 
-/* 로고 겸 서비스 전환(WOOJOO STAY | VALLEY) — 예전 로고와 비슷한 폭에 맞춰 메뉴가 밀리지 않게 */
+/* 로고 겸 서비스 전환(WOOJOO STAY | VALLEY) — 우주밸리 랜딩과 같은 크기 */
 .header__logo.brand-sw .logo {
   height: 22px;
+}
+@media (max-width: 1240px) {
+  .header__logo.brand-sw .logo {
+    height: 20px;
+  }
+}
+@media (max-width: 900px) {
+  .header__logo.brand-sw .logo {
+    height: 16px; /* 태블릿: 오른쪽 ☰ 메뉴까지 화면 안에 들어오게 */
+  }
 }
 @media (max-width: 720px) {
   .header__logo.brand-sw .logo {
@@ -294,5 +304,10 @@
 @media (max-width: 420px) {
   .header__logo.brand-sw .logo {
     height: 14px;
+  }
+}
+@media (min-width: 721px) and (max-width: 780px), (max-width: 380px) {
+  .header__logo.brand-sw .logo {
+    height: 13px; /* 아주 좁은 폭에서도 ☰ 메뉴가 화면 안에 */
   }
 }
