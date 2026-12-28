@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { AuthActions } from "@/core";
 import { Logo } from "@/ui/brand";
 import { cx, formatPhoneInput } from "@/shared";
-import { Icon, Icon3D, Modal } from "../../components";
+import { Icon, Modal } from "../../components";
 import { AxButton, AxTextField } from "../../components/Astryx";
 import { SocialMark } from "./SocialMark";
 import "./auth.css";
@@ -81,14 +81,6 @@ const nextFromUrl = () => {
   const v = new URLSearchParams(window.location.search).get("next");
   return v && v.startsWith("/app") && !v.startsWith("//") ? v : undefined;
 };
-
-/** 로그인 PC 왼쪽에 보이는 우주스테이 기능 — 구독 화면의 상품 설명과 같은 말 (숫자 없음) */
-const BRAND_FEATURES = [
-  { icon: "speech_balloon", title: "AI 리뷰 자동답변", desc: "채널 리뷰를 한곳에 모으고 답글 초안을 미리 써 둬요" },
-  { icon: "chart_increasing", title: "디지털매출장부", desc: "예약·수수료·광고비·정산을 한 장부로" },
-  { icon: "busts_in_silhouette", title: "알바관리", desc: "출퇴근, 교대 스케줄, 급여, 근로계약서까지" },
-  { icon: "credit_card", title: "지출관리", desc: "영수증을 올리면 항목별로 모아 매출과 함께 봐요" },
-];
 
 export function LoginScreen({
   actions,
@@ -325,27 +317,37 @@ export function LoginScreen({
   );
 
   /** 카카오·구글 — 우주밸리와 같은 계정 */
+  const socialLinks = social.map((p) => (
+    <a
+      key={p}
+      className={cx("lg4-social__btn", `lg4-social__btn--${p}`)}
+      href={`/app/oauth/${p}/start`}
+      onClick={(e) => {
+        // 돌아갈 곳(?next=)은 누를 때 주소창에서 읽는다 — 서버 그림에는 window 가 없다
+        const n = target();
+        if (n) e.currentTarget.href = `/app/oauth/${p}/start?next=${encodeURIComponent(n)}`;
+      }}
+    >
+      <SocialMark provider={p} className="lg4-social__mark" />
+      {SOCIAL_LABEL[p] ?? p}
+    </a>
+  ));
+  /** 간편 로그인 — 가입 첫 단계: 아래에 "또는" 뒤로 */
   const socialButtons = social.length > 0 && (
     <div className="lg4-social" aria-label="간편 로그인">
       <p className="lg4-social__or">
         <span>또는</span>
       </p>
-      {social.map((p) => (
-        <a
-          key={p}
-          className={cx("lg4-social__btn", `lg4-social__btn--${p}`)}
-          href={`/app/oauth/${p}/start`}
-          onClick={(e) => {
-            // 돌아갈 곳(?next=)은 누를 때 주소창에서 읽는다 — 서버 그림에는 window 가 없다
-            const n = target();
-            if (n) e.currentTarget.href = `/app/oauth/${p}/start?next=${encodeURIComponent(n)}`;
-          }}
-        >
-          <SocialMark provider={p} className="lg4-social__mark" />
-          {SOCIAL_LABEL[p] ?? p}
-        </a>
-      ))}
-      <p className="lg4-social__note">우주밸리와 같은 계정이에요. 한 번 가입하면 두 서비스 모두 쓸 수 있어요.</p>
+      {socialLinks}
+    </div>
+  );
+  /** 간편 로그인 — 로그인 화면: 맨 위에 (요즘 서비스들처럼) */
+  const socialTop = social.length > 0 && (
+    <div className="lg4-social lg4-social--top" aria-label="간편 로그인">
+      {socialLinks}
+      <p className="lg4-social__or">
+        <span>또는 휴대폰 번호로</span>
+      </p>
     </div>
   );
 
@@ -361,7 +363,8 @@ export function LoginScreen({
           else router.push(target() ?? "/app/overview");
         }}
       >
-        {head("휴대폰 번호로 로그인해 주세요", "사장님, 매니저, 직원 모두 여기서 들어와요.")}
+        {head("우주스테이 로그인", "우주밸리와 같은 계정으로 들어올 수 있어요.")}
+        {socialTop}
         {done && (
           <p className="au-done" role="status">
             {done}
@@ -379,19 +382,19 @@ export function LoginScreen({
         {passwordInput("password", "비밀번호", "current-password")}
         {errorLine}
         <div className="lg4-cta">
-          <AxButton variant="brand" type="submit" className="lg4-submit" loading={pending}>
-            로그인하기
+          <AxButton variant="navy" type="submit" className="lg4-submit" loading={pending}>
+            로그인
           </AxButton>
         </div>
         <nav className="lg4-links" aria-label="다른 방법">
           <button type="button" onClick={() => go("reset")}>
-            비밀번호를 잊었어요
+            비밀번호 찾기
           </button>
+          <span aria-hidden="true">·</span>
           <button type="button" onClick={() => go("signup")}>
-            처음이에요, 가입할게요
+            처음이에요? 가입하기
           </button>
         </nav>
-        {socialButtons}
       </form>
     );
   } else if (mode === "reset") {
@@ -536,32 +539,6 @@ export function LoginScreen({
 
   return (
     <div className="lg4">
-      {/* PC 왼쪽 — 랜딩과 같은 복숭아빛 궤도 배경 위에 우주스테이가 하는 일 (휴대폰에서는 숨김) */}
-      <aside className="lg4-brand">
-        <Link href="/" className="lg4-brand__logo" aria-label="우주스테이 소개로">
-          <Logo className="lg4-logo" />
-        </Link>
-        <div className="lg4-brand__body">
-          <p className="lg4-brand__tag">HOSPITALITY BUSINESS OS</p>
-          <p className="lg4-brand__title">
-            숙박업 운영을
-            <br />한 화면에서.
-          </p>
-          <p className="lg4-brand__lead">채널마다 흩어진 리뷰·예약·정산부터 알바와 지출까지 모아 봐요.</p>
-          <ul className="lg4-brand__list">
-            {BRAND_FEATURES.map((f) => (
-              <li key={f.title}>
-                <Icon3D name={f.icon} size={36} />
-                <span>
-                  <strong>{f.title}</strong>
-                  <small>{f.desc}</small>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </aside>
-
       <div className="lg4-pane">
         <header className="lg4-top">
           <Link href="/" aria-label="우주스테이 소개로">

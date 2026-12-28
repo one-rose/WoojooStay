@@ -268,18 +268,15 @@
 }
 
 /*
- * v5 — 랜딩과 같은 결 (복숭아빛 바탕 · 얇은 궤도 · 흰 카드).
- * PC: 왼쪽 브랜드 · 오른쪽 입력. 휴대폰: 위쪽만 옅게 물든 한 칸.
+ * v6 — 요즘 서비스 로그인처럼 (Linear · Notion · 토스): 흰 바탕 가운데 한 줄, 꾸밈 없음.
+ * 작은 로고 · 짧은 제목 · 간편 로그인 먼저 · 얇은 입력칸 · 남색 단색 버튼 하나 · 작은 글자 링크.
+ * 그라데이션 · 그림자 카드 · 3D 아이콘 · 소개 문구는 쓰지 않는다.
  */
 .lg4 {
-  --lg4-line: oklch(62% 0.015 260); /* 입력칸 테두리 — 흰 바탕과 3:1 이상, 남색 굵은 선보다 가볍게 */
+  --lg4-line: oklch(62% 0.015 260); /* 입력칸 테두리 — 흰 바탕과 3:1 이상 */
   --lg4-ring: oklch(29% 0.054 261.5 / 0.12);
-  --lg4-orbit: oklch(66% 0.197 42.8 / 0.16);
-  background: linear-gradient(
-    180deg in oklch,
-    var(--pm-tint) 0,
-    oklch(100% 0 51.2) 260px
-  ); /* 끝색에 같은 색상각 — 중간이 초록빛으로 새지 않게 */
+  --size-element-md: 48px;
+  background: var(--pm-surface);
 }
 .lg4-pane {
   flex: 1;
@@ -287,13 +284,61 @@
   flex-direction: column;
   min-width: 0;
 }
-.lg4-brand {
-  display: none;
+.lg4-card {
+  display: contents;
+}
+.lg4-top {
+  justify-content: center;
+  height: auto;
+  padding: 56px 24px 0;
+}
+.lg4-logo {
+  height: 20px;
+}
+.lg4-main {
+  flex: 1;
+  max-width: 400px;
+  padding: 32px 24px 40px;
+}
+.lg4-head {
+  margin-bottom: 28px;
+  text-align: center;
+}
+.lg4-head .lg4-back {
+  float: left;
+  margin-top: -6px;
+}
+.lg4-head:has(.lg4-back) {
+  text-align: left;
+}
+.lg4-head:has(.lg4-back) .lg4-title {
+  clear: both;
+}
+.lg4-title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.lg4-desc {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.lg4 .ax-field label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.lg4 .ax-field input {
+  font-size: 16px;
+}
+.lg4 .ax-field + .ax-field {
+  margin-top: 16px;
 }
 
-/* 입력칸 — 연한 테두리, 누르면 남색 선 + 옅은 띠. 자동 완성돼도 칸 안에 파란 네모가 생기지 않게 */
+/* 입력칸 — 얇은 회색 선, 누르면 남색 선 + 옅은 띠. 자동 완성돼도 칸 안에 파란 네모가 생기지 않게 */
 .lg4 .astryx-text-input {
-  padding-inline: 14px;
+  padding-inline: 12px;
+  border-radius: 10px;
   border-color: var(--lg4-line);
   background: var(--pm-surface);
   transition:
@@ -305,7 +350,7 @@
 }
 .lg4 .astryx-text-input:focus-within {
   border-color: var(--pm-navy);
-  box-shadow: 0 0 0 4px var(--lg4-ring);
+  box-shadow: 0 0 0 3px var(--lg4-ring);
 }
 .lg4 .astryx-text-input input:-webkit-autofill,
 .lg4 .astryx-text-input input:-webkit-autofill:hover,
@@ -317,169 +362,90 @@
 }
 .lg4 .astryx-text-input input::placeholder {
   color: var(--pm-muted);
-  opacity: 0.8;
+  opacity: 0.7;
 }
 
-/* 입력 칸은 흰 카드 안에 (로그인 · 가입 · 비밀번호 찾기, 간편 로그인까지) — 휴대폰은 카드 없이 바탕 그대로 */
-.lg4-card {
-  display: contents;
+/* 버튼 — 높이 48, 둥글기 10, 단색 하나 */
+.lg4-cta {
+  margin-top: 24px;
 }
-@media (min-width: 641px) {
-  .lg4-card {
-    display: block;
-    padding: 36px 32px 28px;
-    border-radius: 24px;
-    background: var(--pm-surface);
-    box-shadow:
-      0 0 0 1px oklch(0% 0 0 / 0.06),
-      0 12px 32px -12px oklch(29% 0.054 261.5 / 0.18);
+.lg4 .lg4-submit {
+  height: 48px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.lg4 .lg4-submit.ax-btn--brand:not(:disabled) {
+  font-size: 16px;
+}
+
+/* 비밀번호 찾기 · 가입하기 — 작은 글자 한 줄 */
+.lg4-links {
+  align-items: center;
+  gap: 2px;
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--pm-faint);
+}
+.lg4-links button {
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--pm-muted);
+}
+.lg4-links button:hover {
+  background: none;
+  color: var(--pm-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 간편 로그인 — 같은 높이 · 같은 둥글기, 색은 각 회사 안내대로 */
+.lg4-social {
+  gap: 8px;
+}
+.lg4-social__btn {
+  min-height: 48px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.lg4-social--top {
+  margin: 0 0 20px;
+}
+.lg4-social--top .lg4-social__or {
+  margin: 12px 0 0;
+}
+.lg4-form + .lg4-social {
+  margin-top: 20px;
+}
+
+.lg4-legal {
+  padding: 20px 24px 28px;
+  font-size: 12.5px;
+}
+
+/* 휴대폰 — 같은 모양, 위 여백만 줄임. 로그인 · 가입 첫 단계는 버튼을 바닥에 붙이지 않는다 */
+@media (max-width: 640px) {
+  .lg4-top {
+    padding-top: 32px;
   }
   .lg4-main {
-    max-width: 480px;
+    padding-top: 24px;
   }
-}
-
-/* 휴대폰 — 아래에 링크 · 카카오가 이어지는 화면(로그인 · 가입 첫 단계)은 버튼을 바닥에 붙이지 않는다 */
-@media (max-width: 640px) {
   .lg4-form--login,
   .lg4-form:has(+ .lg4-social) {
     flex: none;
   }
   :is(.lg4-form--login, .lg4-form:has(+ .lg4-social)) .lg4-cta {
     position: static;
-    margin: 28px 0 0;
+    margin: 24px 0 0;
     padding: 0;
     background: none;
-  }
-}
-
-/* PC 2단 */
-@media (min-width: 1024px) {
-  .lg4 {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    background: var(--pm-surface);
-  }
-  .lg4-pane {
-    background: var(--pm-surface-sunken);
-  }
-  .lg4-pane .lg4-top {
-    visibility: hidden; /* 로고는 왼쪽에 — 높이만 남겨 가운데 맞춤 */
-  }
-  .lg4-main {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding-block: 8px 16px;
-  }
-  .lg4-brand {
-    position: sticky;
-    top: 0;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 28px 56px 40px;
-    background:
-      radial-gradient(120% 80% at 100% 0%, oklch(93% 0.05 50) 0, transparent 60%),
-      linear-gradient(160deg in oklch, var(--pm-tint) 0, oklch(99% 0.006 60) 100%);
-  }
-  /* 랜딩 같은 얇은 궤도 두 줄 */
-  .lg4-brand::before,
-  .lg4-brand::after {
-    content: "";
-    position: absolute;
-    border-radius: 50%;
-    border: 1px solid var(--lg4-orbit);
-    pointer-events: none;
-  }
-  .lg4-brand::before {
-    width: 760px;
-    height: 760px;
-    right: -360px;
-    bottom: -300px;
-  }
-  .lg4-brand::after {
-    width: 520px;
-    height: 520px;
-    right: -240px;
-    bottom: -180px;
-    border-style: dashed;
-  }
-  .lg4-brand__logo {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    align-self: flex-start;
-  }
-  .lg4-brand__body {
-    position: relative;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    max-width: 460px;
-  }
-  .lg4-brand__tag {
-    align-self: flex-start;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: oklch(66% 0.197 42.8 / 0.12);
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    color: var(--pm-orange-ink);
-  }
-  .lg4-brand__title {
-    margin-top: 20px;
-    font-size: clamp(34px, 3.4vw, 46px);
-    font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: -0.03em;
-    color: var(--pm-ink);
-  }
-  .lg4-brand__lead {
-    margin-top: 16px;
-    font-size: 16px;
-    line-height: 1.6;
-    color: var(--pm-ink-2);
-  }
-  .lg4-brand__list {
-    display: grid;
-    gap: 10px;
-    margin-top: 32px;
-  }
-  .lg4-brand__list li {
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
-    align-items: center;
-    gap: 14px;
-    padding: 12px 16px;
-    border-radius: 16px;
-    background: oklch(100% 0 0 / 0.72);
-    box-shadow: 0 0 0 1px oklch(0% 0 0 / 0.05);
-    backdrop-filter: blur(6px);
-  }
-  .lg4-brand__list strong {
-    display: block;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--pm-ink);
-  }
-  .lg4-brand__list small {
-    display: block;
-    margin-top: 2px;
-    font-size: 13px;
-    color: var(--pm-muted);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .lg4 .astryx-text-input {
     transition: none;
   }
-}
-
-.lg4-form + .lg4-social {
-  margin-top: 24px;
 }
