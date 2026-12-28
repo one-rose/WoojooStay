@@ -25,7 +25,7 @@
   padding: 2px var(--pm-s2) var(--pm-s5);
 }
 .pm-nav__logo.logo {
-  height: 20px;
+  height: 15px; /* WOOJOO STAY | VALLEY 가 사이드바 폭(240px)에 들어가게 */
 }
 .pm-nav__close {
   display: none;
@@ -336,10 +336,10 @@ a.pm-nav__item:hover {
     margin-left: -8px;
   }
   .pm-top__logo {
-    display: block;
+    display: inline-flex;
   }
   .pm-top__logo-svg.logo {
-    height: 18px;
+    height: 16px;
   }
   .pm-top__property {
     display: inline-flex;

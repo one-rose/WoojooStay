@@ -17,3 +17,32 @@
     height: 20px;
   }
 }
+
+/* WOOJOO STAY | VALLEY — 지금 서비스는 진하게, 다른 서비스는 흐리게(누르면 이동) */
+.brand-sw {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.brand-sw a {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+}
+.brand-sw__to {
+  padding-left: 0.15em;
+}
+.brand-sw__bar {
+  stroke: var(--logo);
+  stroke-width: 2;
+  opacity: 0.25;
+}
+.brand-sw__to text {
+  fill: var(--logo);
+  opacity: 0.38;
+  transition: opacity 0.15s;
+}
+.brand-sw__to:hover text,
+.brand-sw__to:focus-visible text {
+  opacity: 1;
+}

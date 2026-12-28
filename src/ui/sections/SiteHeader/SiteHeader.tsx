@@ -1,5 +1,5 @@
 import type { Locale, SiteHeaderContent } from "@/core";
-import { Logo } from "../../brand";
+import { BrandSwitch } from "../../brand";
 import { Button, Container } from "../../components";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { MobileMenu } from "./MobileMenu";
@@ -9,9 +9,7 @@ export function SiteHeader({ content, locale }: { content: SiteHeaderContent; lo
   return (
     <header className="header">
       <Container className="header__inner">
-        <a href="#top" className="header__logo">
-          <Logo />
-        </a>
+        <BrandSwitch home="#top" homeLabel="WOOJOO STAY" className="header__logo" />
         <nav className="header__nav" aria-label={content.navLabel}>
           {content.nav.map((link) => (
             <a key={link.href} href={link.href}>

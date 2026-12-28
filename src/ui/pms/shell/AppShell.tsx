@@ -13,7 +13,7 @@ import type {
   SwitchPropertyAction,
 } from "@/core";
 import { cx } from "@/shared";
-import { Logo } from "@/ui/brand";
+import { BrandSwitch } from "@/ui/brand";
 import { DemoBar, Icon } from "../components";
 import { NAV_FOOTER, NAV_GROUPS, NAV_INBOX, NAV_OVERVIEW, NAV_PEOPLE, NAV_REPORT, type NavItem } from "./nav-items";
 import { NotificationList, noticeLink } from "./NotificationList";
@@ -267,9 +267,7 @@ export function AppShell({
         inert={drawer && !open ? true : undefined}
       >
         <div className="pm-nav__brand">
-          <Link href={homeHref} aria-label="우주스테이 홈">
-            <Logo className="pm-nav__logo" />
-          </Link>
+          <BrandSwitch home={homeHref} logoClassName="pm-nav__logo" />
           <button type="button" className="pm-nav__close" onClick={() => setOpen(false)} aria-label="메뉴 닫기">
             <Icon name="close" />
           </button>
@@ -340,9 +338,7 @@ export function AppShell({
           >
             <Icon name="menu" />
           </button>
-          <Link href={homeHref} className="pm-top__logo" aria-label="우주스테이 홈">
-            <Logo className="pm-top__logo-svg" />
-          </Link>
+          <BrandSwitch home={homeHref} className="pm-top__logo" logoClassName="pm-top__logo-svg" />
           {/* 모바일: 지금 어느 업장인지 — 여러 업장이면 눌러서 업장 바꾸기 */}
           {multi ? (
             <button

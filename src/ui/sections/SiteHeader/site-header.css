@@ -281,3 +281,18 @@
     margin-left: auto;
   }
 }
+
+/* 로고 겸 서비스 전환(WOOJOO STAY | VALLEY) — 예전 로고와 비슷한 폭에 맞춰 메뉴가 밀리지 않게 */
+.header__logo.brand-sw .logo {
+  height: 22px;
+}
+@media (max-width: 720px) {
+  .header__logo.brand-sw .logo {
+    height: 16px;
+  }
+}
+@media (max-width: 420px) {
+  .header__logo.brand-sw .logo {
+    height: 14px;
+  }
+}
