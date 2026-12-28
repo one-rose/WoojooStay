@@ -269,7 +269,7 @@
 
 /*
  * v6 — 요즘 서비스 로그인처럼 (Linear · Notion · 토스): 흰 바탕 가운데 한 줄, 꾸밈 없음.
- * 작은 로고 · 짧은 제목 · 간편 로그인 먼저 · 얇은 입력칸 · 남색 단색 버튼 하나 · 작은 글자 링크.
+ * 작은 로고 · 짧은 제목 · 얇은 입력칸 · 간편 로그인은 아래 · 남색 단색 버튼 하나 · 작은 글자 링크.
  * 그라데이션 · 그림자 카드 · 3D 아이콘 · 소개 문구는 쓰지 않는다.
  */
 .lg4 {
@@ -410,11 +410,9 @@
   border-radius: 10px;
   font-size: 15px;
 }
-.lg4-social--top {
-  margin: 0 0 20px;
-}
-.lg4-social--top .lg4-social__or {
-  margin: 12px 0 0;
+/* 로그인 화면 — 링크 아래 "또는" 뒤 */
+.lg4-form--login .lg4-social {
+  margin-top: 12px;
 }
 .lg4-form + .lg4-social {
   margin-top: 20px;

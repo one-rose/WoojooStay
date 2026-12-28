@@ -332,22 +332,13 @@ export function LoginScreen({
       {SOCIAL_LABEL[p] ?? p}
     </a>
   ));
-  /** 간편 로그인 — 가입 첫 단계: 아래에 "또는" 뒤로 */
+  /** 간편 로그인 — 휴대폰 번호 아래 "또는" 뒤로 (사장님 · 직원 대부분은 번호로 들어온다) */
   const socialButtons = social.length > 0 && (
     <div className="lg4-social" aria-label="간편 로그인">
       <p className="lg4-social__or">
         <span>또는</span>
       </p>
       {socialLinks}
-    </div>
-  );
-  /** 간편 로그인 — 로그인 화면: 맨 위에 (요즘 서비스들처럼) */
-  const socialTop = social.length > 0 && (
-    <div className="lg4-social lg4-social--top" aria-label="간편 로그인">
-      {socialLinks}
-      <p className="lg4-social__or">
-        <span>또는 휴대폰 번호로</span>
-      </p>
     </div>
   );
 
@@ -364,7 +355,6 @@ export function LoginScreen({
         }}
       >
         {head("우주스테이 로그인", "우주밸리와 같은 계정으로 들어올 수 있어요.")}
-        {socialTop}
         {done && (
           <p className="au-done" role="status">
             {done}
@@ -395,6 +385,7 @@ export function LoginScreen({
             처음이에요? 가입하기
           </button>
         </nav>
+        {socialButtons}
       </form>
     );
   } else if (mode === "reset") {
