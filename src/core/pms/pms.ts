@@ -199,7 +199,7 @@ export interface ReviewActions {
 
 /** 운영자 로그인 (F0-14) */
 export interface AdminAuthActions {
-  login: (email: string, password: string) => Promise<ActionResult<{ next: string }>>;
+  login: (loginId: string, password: string) => Promise<ActionResult<{ next: string }>>;
 }
 
 /** 운영자 백오피스 동작 */

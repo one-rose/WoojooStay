@@ -219,7 +219,7 @@ export function AdminPropertyPanel({
                 <option value="">지정 안 함</option>
                 {operators.map((o) => (
                   <option key={o.id} value={o.id}>
-                    {o.name} ({o.email})
+                    {o.name} ({o.loginId})
                   </option>
                 ))}
               </select>

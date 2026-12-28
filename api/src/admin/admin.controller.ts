@@ -28,7 +28,7 @@ export class AdminAuthController {
   @HttpCode(200)
   @ApiOperation({ summary: '운영자 이메일 + 비밀번호 로그인 (토큰 8시간)' })
   login(@Body() dto: AdminLoginDto) {
-    return this.auth.login(dto.email, dto.password);
+    return this.auth.login(dto.loginId, dto.password);
   }
 
   @AdminOnly([])

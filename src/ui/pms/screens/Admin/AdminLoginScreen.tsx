@@ -13,7 +13,7 @@ import "./admin.css";
 /** 운영자 로그인 (F0-14) — 사장님 앱과 다른 계정·다른 주소. actions 가 없으면 시안 */
 export function AdminLoginScreen({ actions }: { actions?: AdminAuthActions }) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -23,7 +23,7 @@ export function AdminLoginScreen({ actions }: { actions?: AdminAuthActions }) {
     if (!actions) return router.push("/admin");
     start(async () => {
       setError(null);
-      const r = await actions.login(email, password);
+      const r = await actions.login(loginId, password);
       if (r.ok) router.push(r.data.next);
       else setError(r.message);
     });
@@ -45,12 +45,11 @@ export function AdminLoginScreen({ actions }: { actions?: AdminAuthActions }) {
               </p>
             </header>
             <AxTextField
-              label="이메일"
-              type="email"
-              placeholder="name@woojoo.kr"
+              label="아이디"
+              placeholder="아이디"
               autoComplete="username"
-              value={email}
-              onChange={setEmail}
+              value={loginId}
+              onChange={setLoginId}
             />
             <AxTextField
               label="비밀번호"

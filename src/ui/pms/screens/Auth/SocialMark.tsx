@@ -33,7 +33,7 @@ export function SocialMark({ provider, className }: { provider: string; classNam
   if (provider === "naver")
     return (
       <svg className={className} viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
-        <path fill="#fff" d="M12.17 9.63 5.63 0H0v18h5.83V8.37L12.37 18H18V0h-5.83z" />
+        <path fill="#fff" d="M12.17 9.63 L5.63 0 L0 0 L0 18 L5.83 18 L5.83 8.37 L12.37 18 L18 18 L18 0 L12.17 0 Z" />
       </svg>
     );
   return null;

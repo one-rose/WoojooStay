@@ -445,21 +445,18 @@ describe('우주스테이 API (e2e)', () => {
         .expect(201);
     });
 
-    it('운영자는 이메일로 로그인하고, 사장님 토큰과 서로 섞어 쓸 수 없다', async () => {
+    it('운영자는 아이디로 로그인하고, 사장님 토큰과 서로 섞어 쓸 수 없다', async () => {
       await createAdminUser(app.get(PrismaService), {
-        email: 'ops@woojoo.kr',
+        loginId: 'ops',
         name: '운영팀',
         password: 'Woojoo1234!',
         role: 'OPERATOR',
       });
-      const bad = await http
-        .post(api('/admin/auth/login'))
-        .send({ email: 'ops@woojoo.kr', password: 'nope' })
-        .expect(401);
+      const bad = await http.post(api('/admin/auth/login')).send({ loginId: 'ops', password: 'nope' }).expect(401);
       expect(bad.body.errorCode).toBe('BAD_CREDENTIALS');
       const res = await http
         .post(api('/admin/auth/login'))
-        .send({ email: 'OPS@woojoo.kr ', password: 'Woojoo1234!' })
+        .send({ loginId: 'OPS ', password: 'Woojoo1234!' })
         .expect(200);
       adminToken = res.body.accessToken;
       expect(res.body.admin.role).toBe('OPERATOR');
@@ -501,7 +498,7 @@ describe('우주스테이 API (e2e)', () => {
       const res = await http
         .post(api('/admin/admins'))
         .set(adminAuth())
-        .send({ email: 'new@woojoo.kr', name: '신규', password: 'Woojoo1234!' })
+        .send({ loginId: 'new', name: '신규', password: 'Woojoo1234!' })
         .expect(403);
       expect(res.body.errorCode).toBe('ADMIN_FORBIDDEN');
     });

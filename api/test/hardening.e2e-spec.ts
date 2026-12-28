@@ -187,10 +187,10 @@ describe('결함 수정 확인 (e2e)', () => {
 
   describe('운영자 권한', () => {
     it('사용 중지된 운영자 토큰은 바로 막히고, 권한은 DB 기준 · 자기 계정은 못 바꾼다', async () => {
-      await createAdminUser(prisma, { email: 'h1@x.kr', name: 'h1', password: 'Abcdef123!@', role: 'SUPER' });
-      await createAdminUser(prisma, { email: 'h2@x.kr', name: 'h2', password: 'Abcdef123!@', role: 'SUPER' });
-      const l1 = await http.post(api('/admin/auth/login')).send({ email: 'h1@x.kr', password: 'Abcdef123!@' });
-      const l2 = await http.post(api('/admin/auth/login')).send({ email: 'h2@x.kr', password: 'Abcdef123!@' });
+      await createAdminUser(prisma, { loginId: 'hard1', name: 'h1', password: 'Abcdef123!@', role: 'SUPER' });
+      await createAdminUser(prisma, { loginId: 'hard2', name: 'h2', password: 'Abcdef123!@', role: 'SUPER' });
+      const l1 = await http.post(api('/admin/auth/login')).send({ loginId: 'hard1', password: 'Abcdef123!@' });
+      const l2 = await http.post(api('/admin/auth/login')).send({ loginId: 'hard2', password: 'Abcdef123!@' });
       const a1 = { Authorization: `Bearer ${l1.body.accessToken}` };
       const a2 = { Authorization: `Bearer ${l2.body.accessToken}` };
       await http
@@ -203,7 +203,7 @@ describe('결함 수정 확인 (e2e)', () => {
       const mk = await http
         .post(api('/admin/admins'))
         .set(a2)
-        .send({ email: 'h3@x.kr', name: 'h3', password: 'Abcdef123!@' })
+        .send({ loginId: 'hard3', name: 'h3', password: 'Abcdef123!@' })
         .expect(403);
       expect(mk.body.errorCode).toBe('ADMIN_FORBIDDEN');
       await http

@@ -378,7 +378,8 @@ export interface AdminPropertyDetail extends Partial<AdminPropertyPilotDetail> {
 export interface AdminOperator {
   id: string;
   name: string;
-  email: string;
+  /** 로그인 아이디 */
+  loginId: string;
   active: boolean;
 }
 
@@ -429,7 +430,7 @@ export interface AdminData {
   /** 실서버 요약 — 없으면 목록에서 센다 */
   overview?: AdminOverview;
   /** 로그인한 운영자 */
-  me?: { name: string; email: string; role: "SUPER" | "OPERATOR" };
+  me?: { name: string; loginId: string; role: "SUPER" | "OPERATOR" };
   /** 실증 KPI (첫 묶음) · 연락할 곳 */
   pilot?: AdminPilotKpi;
   attention?: AdminAttention;

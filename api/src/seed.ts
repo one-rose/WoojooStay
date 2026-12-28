@@ -5,7 +5,7 @@
  *       pnpm build && pnpm db:seed:reset    (데이터를 모두 지우고 다시 — 개발 DB 에서만)
  * 로그인: 010-0000-0000 / woojoo1234
  * 직원:   010-1111-2222 / woojoo1234 (출퇴근 화면)
- * 운영자: admin@woojoo.kr / Woojoo1234! (개발용 — 운영 서버에서는 pnpm admin:create 로 따로 만든다)
+ * 운영자: admin / Woojoo1234! (개발용 — 운영 서버에서는 pnpm admin:create 로 따로 만든다)
  */
 import { NestFactory } from '@nestjs/core';
 import bcrypt from 'bcryptjs';
@@ -283,8 +283,8 @@ if (existing) {
   extraFor = { propertyId: property.id, ownerId: user.id };
 }
 
-if (!(await prisma.adminUser.findUnique({ where: { email: 'admin@woojoo.kr' } }))) {
-  await createAdminUser(prisma, { email: 'admin@woojoo.kr', name: '운영팀', password: 'Woojoo1234!', role: 'SUPER' });
+if (!(await prisma.adminUser.findUnique({ where: { loginId: 'admin' } }))) {
+  await createAdminUser(prisma, { loginId: 'admin', name: '운영팀', password: 'Woojoo1234!', role: 'SUPER' });
   await prisma.inquiry.createMany({
     data: [
       {
@@ -308,7 +308,7 @@ if (!(await prisma.adminUser.findUnique({ where: { email: 'admin@woojoo.kr' } })
       { type: 'PARTNER', contactName: '이수민', phone: '0215880000', message: '어메니티 공급 제휴 문의드립니다.' },
     ],
   });
-  console.log('운영자 계정을 만들었어요. admin@woojoo.kr / Woojoo1234!');
+  console.log('운영자 계정을 만들었어요. admin / Woojoo1234!');
 }
 // 운영자 계정이 있어야 실증 업장에 담당 매니저를 붙일 수 있어 맨 뒤에
 if (extraFor) {

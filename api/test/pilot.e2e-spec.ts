@@ -65,14 +65,14 @@ describe('실증 측정 · 운영 도구 (e2e)', () => {
     return p.body.id as string;
   }
 
-  async function adminLogin(email: string, role: 'SUPER' | 'OPERATOR'): Promise<Auth> {
+  async function adminLogin(loginId: string, role: 'SUPER' | 'OPERATOR'): Promise<Auth> {
     await createAdminUser(prisma, {
-      email,
+      loginId,
       name: role === 'SUPER' ? '실증 관리자' : '실증 운영자',
       password: 'Pilot1234!x',
       role,
     });
-    const r = await http.post(api('/admin/auth/login')).send({ email, password: 'Pilot1234!x' }).expect(200);
+    const r = await http.post(api('/admin/auth/login')).send({ loginId, password: 'Pilot1234!x' }).expect(200);
     return { Authorization: `Bearer ${r.body.accessToken}` };
   }
 

@@ -67,8 +67,11 @@ export const Errors = {
   invitationPhoneMismatch: () =>
     new AppError(HttpStatus.FORBIDDEN, 'INVITATION_PHONE_MISMATCH', '초대받은 휴대폰 번호로 로그인해 주세요.'),
   adminBadCredentials: () =>
-    new AppError(HttpStatus.UNAUTHORIZED, 'BAD_CREDENTIALS', '이메일 또는 비밀번호가 맞지 않아요.'),
+    new AppError(HttpStatus.UNAUTHORIZED, 'BAD_CREDENTIALS', '아이디 또는 비밀번호가 맞지 않아요.'),
   adminForbidden: () => new AppError(HttpStatus.FORBIDDEN, 'ADMIN_FORBIDDEN', '최고 관리자만 할 수 있는 작업이에요.'),
+  adminIdTaken: () => new AppError(HttpStatus.CONFLICT, 'ADMIN_ID_TAKEN', '이미 쓰고 있는 아이디예요.'),
+  adminIdInvalid: () =>
+    new AppError(HttpStatus.BAD_REQUEST, 'VALIDATION', '아이디는 영문 소문자 · 숫자 · . _ - @ 로 3~60자예요.'),
   emailTaken: () => new AppError(HttpStatus.CONFLICT, 'EMAIL_TAKEN', '이미 등록된 이메일이에요.'),
   contractInvalid: () =>
     new AppError(HttpStatus.NOT_FOUND, 'CONTRACT_INVALID', '계약서 링크가 만료됐어요. 사장님께 다시 요청해 주세요.'),

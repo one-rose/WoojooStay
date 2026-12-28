@@ -15,7 +15,7 @@ interface AccessPayload {
 
 interface AdminPayload {
   sub: string;
-  email: string;
+  loginId: string;
   role: AdminRole;
   typ: 'admin';
 }
@@ -49,13 +49,13 @@ export class JwtAuthGuard implements CanActivate {
       // 토큰은 8시간 — 그사이 사용 중지되거나 권한이 바뀌면 바로 반영되도록 매번 DB 를 본다
       const admin = await this.prisma.adminUser.findUnique({
         where: { id: payload.sub },
-        select: { id: true, email: true, role: true, isActive: true },
+        select: { id: true, loginId: true, role: true, isActive: true },
       });
       if (!admin?.isActive) throw Errors.tokenInvalid();
       if (adminMeta.length > 0 && !adminMeta.includes(admin.role)) {
         throw Errors.adminForbidden();
       }
-      req.admin = { id: admin.id, email: admin.email, role: admin.role };
+      req.admin = { id: admin.id, loginId: admin.loginId, role: admin.role };
       return true;
     }
     try {

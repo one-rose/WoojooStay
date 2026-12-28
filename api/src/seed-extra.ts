@@ -520,7 +520,7 @@ async function seedPortfolio(
   const billing = app.get(BillingService);
   const today = kstDate();
   const now = Date.now();
-  const admin = await prisma.adminUser.findUnique({ where: { email: 'admin@woojoo.kr' } });
+  const admin = await prisma.adminUser.findUnique({ where: { loginId: 'admin' } });
   const owner = await account(prisma, ownerSpec.phone, ownerSpec.name);
 
   for (const h of list) {

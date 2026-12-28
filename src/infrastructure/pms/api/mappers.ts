@@ -242,7 +242,7 @@ export function toAdminData(d: {
   inquiries: ApiInquiry[];
 }): AdminData {
   return {
-    me: { name: d.me.name, email: d.me.email, role: d.me.role },
+    me: { name: d.me.name, loginId: d.me.loginId, role: d.me.role },
     overview: d.overview,
     properties: d.properties.map((p) => ({
       id: p.id,

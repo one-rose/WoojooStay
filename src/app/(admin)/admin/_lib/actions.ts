@@ -49,9 +49,9 @@ async function guard<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function adminLoginAction(email: string, password: string): Promise<ActionResult<{ next: string }>> {
+export async function adminLoginAction(loginId: string, password: string): Promise<ActionResult<{ next: string }>> {
   try {
-    const r = await pmsApi().adminLogin(email, password);
+    const r = await pmsApi().adminLogin(loginId, password);
     (await cookies()).set(ADMIN_COOKIE, r.accessToken, adminCookieOptions(r.expiresIn - 60));
     return { ok: true, data: { next: "/admin" } };
   } catch (e) {

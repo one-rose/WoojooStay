@@ -1,6 +1,6 @@
 /**
  * 운영자 계정 만들기
- * pnpm build && pnpm admin:create -- --email ops@woojoo.kr --name 홍길동 [--super]
+ * pnpm build && pnpm admin:create -- --id admin --name 홍길동 [--super]
  * 비밀번호는 화면에 보이지 않게 입력받는다 (환경변수 ADMIN_PASSWORD 로도 줄 수 있음)
  */
 import { parseArgs } from 'node:util';
@@ -12,7 +12,7 @@ import { ADMIN_PASSWORD } from './admin/dto/admin.dto.js';
 import { PrismaService } from './prisma/prisma.service.js';
 
 const { values } = parseArgs({
-  options: { email: { type: 'string' }, name: { type: 'string' }, super: { type: 'boolean', default: false } },
+  options: { id: { type: 'string' }, name: { type: 'string' }, super: { type: 'boolean', default: false } },
 });
 
 function askHidden(question: string): Promise<string> {
@@ -30,8 +30,8 @@ function askHidden(question: string): Promise<string> {
   });
 }
 
-if (!values.email || !values.name) {
-  console.error('사용법: pnpm admin:create -- --email <이메일> --name <이름> [--super]');
+if (!values.id || !values.name) {
+  console.error('사용법: pnpm admin:create -- --id <아이디> --name <이름> [--super]');
   process.exit(1);
 }
 const password = process.env.ADMIN_PASSWORD ?? (await askHidden('비밀번호: '));
@@ -43,12 +43,12 @@ if (!ADMIN_PASSWORD.test(password)) {
 const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
 try {
   const admin = await createAdminUser(app.get(PrismaService), {
-    email: values.email,
+    loginId: values.id,
     name: values.name,
     password,
     role: values.super ? 'SUPER' : 'OPERATOR',
   });
-  console.log(`운영자를 만들었어요: ${admin.email} (${admin.role})`);
+  console.log(`운영자를 만들었어요: ${admin.loginId} (${admin.role})`);
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);
   process.exitCode = 1;

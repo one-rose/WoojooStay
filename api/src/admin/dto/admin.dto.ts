@@ -21,13 +21,15 @@ const toLowerTrim = ({ value }: { value: unknown }) => (typeof value === 'string
 // 해외 문의도 받도록 맨 앞 + 는 남긴다
 const toContactPhone = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().replace(/(?!^\+)\D/g, '') : value;
+/** 운영자 아이디 — 영문 소문자 · 숫자 · . _ - @ 3~60자 (예전 이메일 아이디도 그대로 쓸 수 있게 @ 허용) */
+export const ADMIN_LOGIN_ID = /^[a-z0-9._@-]{3,60}$/;
 export const ADMIN_PASSWORD = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).{10,64}$/;
 
 export class AdminLoginDto {
-  @ApiProperty({ example: 'admin@woojoo.kr' })
+  @ApiProperty({ example: 'admin' })
   @Transform(toLowerTrim)
-  @IsEmail({}, { message: '이메일 형식이 아니에요.' })
-  email: string;
+  @Matches(ADMIN_LOGIN_ID, { message: '아이디를 확인해 주세요.' })
+  loginId: string;
 
   @ApiProperty()
   @IsString()
@@ -37,10 +39,10 @@ export class AdminLoginDto {
 }
 
 export class CreateAdminDto {
-  @ApiProperty()
+  @ApiProperty({ description: '로그인 아이디 — 영문 소문자 · 숫자 · . _ - @ 3~60자' })
   @Transform(toLowerTrim)
-  @IsEmail({}, { message: '이메일 형식이 아니에요.' })
-  email: string;
+  @Matches(ADMIN_LOGIN_ID, { message: '아이디는 영문 소문자 · 숫자 · . _ - @ 로 3~60자예요.' })
+  loginId: string;
 
   @ApiProperty()
   @IsString()

@@ -55,5 +55,5 @@ export function toAdminPropertyDetail(p: ApiAdminPropertyDetail): AdminPropertyD
 }
 
 export function toAdminOperators(list: (ApiAdmin & { isActive: boolean })[]): AdminOperator[] {
-  return list.map((a) => ({ id: a.id, name: a.name, email: a.email, active: a.isActive }));
+  return list.map((a) => ({ id: a.id, name: a.name, loginId: a.loginId, active: a.isActive }));
 }

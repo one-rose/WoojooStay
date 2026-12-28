@@ -43,7 +43,7 @@ pnpm start:dev                # http://localhost:4000
 | 사장님 | 010-0000-0000 / `woojoo1234` | http://localhost:3000/app/login |
 | 여러 업장 대표 (한소영, 10곳) | 010-2000-0000 / `woojoo1234` | 같은 로그인 → 전체 현황 `/app/overview` |
 | 직원 (김민지) | 010-1111-2222 / `woojoo1234` | 같은 로그인 → 출퇴근 화면 `/app/me` |
-| 운영자 (최고 관리자) | admin@woojoo.kr / `Woojoo1234!` | http://localhost:3000/admin/login |
+| 운영자 (최고 관리자) | admin / `Woojoo1234!` | http://localhost:3000/admin/login |
 
 운영 서버에서는 시드 대신 `pnpm admin:create -- --email <이메일> --name <이름> [--super]` 로 운영자를 만듭니다 (비밀번호는 화면에 안 보이게 입력, 10자 이상·영문·숫자·특수문자).
 

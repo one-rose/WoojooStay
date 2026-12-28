@@ -19,7 +19,7 @@ export const AdminOnly = Reflector.createDecorator<AdminRole[]>();
 
 export interface AuthAdmin {
   id: string;
-  email: string;
+  loginId: string;
   role: AdminRole;
 }
 

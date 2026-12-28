@@ -560,7 +560,8 @@ export interface ApiNoticeSetting {
 /* 운영자 (F0-14) */
 export interface ApiAdmin {
   id: string;
-  email: string;
+  /** 로그인 아이디 */
+  loginId: string;
   name: string;
   role: "SUPER" | "OPERATOR";
   lastLoginAt: string | null;
@@ -1157,9 +1158,9 @@ export class PmsApiClient {
   }
 
   /* 운영자 — 운영자 토큰으로 부른다 */
-  adminLogin(email: string, password: string) {
+  adminLogin(loginId: string, password: string) {
     return this.call<{ accessToken: string; expiresIn: number; admin: ApiAdmin }>("POST", "/admin/auth/login", {
-      email,
+      loginId,
       password,
     });
   }

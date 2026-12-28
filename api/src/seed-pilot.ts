@@ -83,7 +83,7 @@ export async function seedPilot(prisma: PrismaService, ownerPhone: string, names
   const start = addDaysIso(today, -PILOT_AGO_DAYS);
   const baseFrom = addDaysIso(start, -BASELINE_DAYS);
   const nowMs = Date.now();
-  const admin = await prisma.adminUser.findUnique({ where: { email: 'admin@woojoo.kr' } });
+  const admin = await prisma.adminUser.findUnique({ where: { loginId: 'admin' } });
   const props = await prisma.property.findMany({
     where: { name: { in: names }, memberships: { some: { userId: owner.id, role: 'OWNER' } } },
     include: {
