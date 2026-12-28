@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { AuthActions } from "@/core";
 import { Logo } from "@/ui/brand";
 import { cx, formatPhoneInput } from "@/shared";
-import { Icon, Modal } from "../../components";
+import { Icon, Icon3D, Modal } from "../../components";
 import { AxButton, AxTextField } from "../../components/Astryx";
 import { SocialMark } from "./SocialMark";
 import "./auth.css";
@@ -81,6 +81,14 @@ const nextFromUrl = () => {
   const v = new URLSearchParams(window.location.search).get("next");
   return v && v.startsWith("/app") && !v.startsWith("//") ? v : undefined;
 };
+
+/** 로그인 PC 왼쪽에 보이는 우주스테이 기능 — 구독 화면의 상품 설명과 같은 말 (숫자 없음) */
+const BRAND_FEATURES = [
+  { icon: "speech_balloon", title: "AI 리뷰 자동답변", desc: "채널 리뷰를 한곳에 모으고 답글 초안을 미리 써 둬요" },
+  { icon: "chart_increasing", title: "디지털매출장부", desc: "예약·수수료·광고비·정산을 한 장부로" },
+  { icon: "busts_in_silhouette", title: "알바관리", desc: "출퇴근, 교대 스케줄, 급여, 근로계약서까지" },
+  { icon: "credit_card", title: "지출관리", desc: "영수증을 올리면 항목별로 모아 매출과 함께 봐요" },
+];
 
 export function LoginScreen({
   actions,
@@ -345,7 +353,7 @@ export function LoginScreen({
   if (mode === "login") {
     screen = (
       <form
-        className="lg4-form"
+        className="lg4-form lg4-form--login"
         onSubmit={(e) => {
           e.preventDefault();
           setDone(null);
@@ -528,26 +536,56 @@ export function LoginScreen({
 
   return (
     <div className="lg4">
-      <header className="lg4-top">
-        <Link href="/" aria-label="우주스테이 소개로">
+      {/* PC 왼쪽 — 랜딩과 같은 복숭아빛 궤도 배경 위에 우주스테이가 하는 일 (휴대폰에서는 숨김) */}
+      <aside className="lg4-brand">
+        <Link href="/" className="lg4-brand__logo" aria-label="우주스테이 소개로">
           <Logo className="lg4-logo" />
         </Link>
-      </header>
+        <div className="lg4-brand__body">
+          <p className="lg4-brand__tag">HOSPITALITY BUSINESS OS</p>
+          <p className="lg4-brand__title">
+            숙박업 운영을
+            <br />한 화면에서.
+          </p>
+          <p className="lg4-brand__lead">채널마다 흩어진 리뷰·예약·정산부터 알바와 지출까지 모아 봐요.</p>
+          <ul className="lg4-brand__list">
+            {BRAND_FEATURES.map((f) => (
+              <li key={f.title}>
+                <Icon3D name={f.icon} size={36} />
+                <span>
+                  <strong>{f.title}</strong>
+                  <small>{f.desc}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
 
-      <main className="lg4-main">
-        {notice && <div className="lg4-notice">{notice}</div>}
-        {screen}
-      </main>
+      <div className="lg4-pane">
+        <header className="lg4-top">
+          <Link href="/" aria-label="우주스테이 소개로">
+            <Logo className="lg4-logo" />
+          </Link>
+        </header>
 
-      <footer className="lg4-legal">
-        <Link href="/">우주스테이 소개</Link>
-        <button type="button" onClick={() => setViewTerm("service")}>
-          이용약관
-        </button>
-        <button type="button" onClick={() => setViewTerm("privacy")}>
-          개인정보 처리방침
-        </button>
-      </footer>
+        <main className="lg4-main">
+          <div className="lg4-card">
+            {notice && <div className="lg4-notice">{notice}</div>}
+            {screen}
+          </div>
+        </main>
+
+        <footer className="lg4-legal">
+          <Link href="/">우주스테이 소개</Link>
+          <button type="button" onClick={() => setViewTerm("service")}>
+            이용약관
+          </button>
+          <button type="button" onClick={() => setViewTerm("privacy")}>
+            개인정보 처리방침
+          </button>
+        </footer>
+      </div>
 
       {viewTerm && (
         <Modal
