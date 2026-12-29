@@ -36,6 +36,7 @@ import {
   TableWrap,
   Tabs,
 } from "../../components";
+import { BookingImportDialog } from "./BookingImportDialog";
 import "./ledger.css";
 
 type Tab = "month" | "calendar" | "price" | "mix";
@@ -105,6 +106,8 @@ function downloadCsv(data: LedgerData, names: Record<ChannelId, string>) {
 
 export function LedgerScreen({ data, channels, today, navigable = false, live = false, actions }: LedgerScreenProps) {
   const [tab, setTab] = useState<Tab>("month");
+  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const names = Object.fromEntries(channels.map((c) => [c.channel, c.name])) as Record<ChannelId, string>;
 
   return (
@@ -113,11 +116,33 @@ export function LedgerScreen({ data, channels, today, navigable = false, live = 
         title="디지털매출장부"
         desc="채널마다 흩어진 예약·수수료·광고비·정산을 한 장부로 모았어요."
         actions={
-          <PmButton icon="download" onClick={() => downloadCsv(data, names)} disabled={data.channels.length === 0}>
-            엑셀로 내려받기
-          </PmButton>
+          <>
+            {actions?.importBookings && (
+              <PmButton icon="upload" onClick={() => setImporting(true)}>
+                예약 엑셀 올리기
+              </PmButton>
+            )}
+            <PmButton icon="download" onClick={() => downloadCsv(data, names)} disabled={data.channels.length === 0}>
+              엑셀로 내려받기
+            </PmButton>
+          </>
         }
       />
+      {notice && (
+        <p className="lg-notice" role="status">
+          {notice}
+        </p>
+      )}
+      {importing && actions?.importBookings && (
+        <BookingImportDialog
+          onImport={actions.importBookings}
+          onClose={() => setImporting(false)}
+          onDone={(m) => {
+            setImporting(false);
+            setNotice(m);
+          }}
+        />
+      )}
       <Tabs items={TABS} value={tab} onChange={setTab} label="매출장부 보기" />
       {tab === "month" && (
         <MonthView data={data} names={names} thisMonth={today.slice(0, 7)} navigable={navigable} actions={actions} />
@@ -223,7 +248,7 @@ function MonthView({
       <div className="lg-grid">
         <Card title="예약매출 추이" meta="최근 10개월">
           {!hasTrend ? (
-            <p className="lg-empty">채널을 연결하면 월별 예약매출이 여기에 쌓여요.</p>
+            <p className="lg-empty">채널을 연결하거나 예약 엑셀을 올리면 월별 예약매출이 여기에 쌓여요.</p>
           ) : (
             <svg
               viewBox={`-20 -16 ${W + 40} ${H + 44}`}

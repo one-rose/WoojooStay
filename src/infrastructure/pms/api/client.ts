@@ -187,6 +187,22 @@ export interface ApiReview {
   /** EXTERNAL: 수집할 때 채널에 이미 있던 답글 (postedAt 이 없을 수 있음) */
   reply: { text: string; via: "API" | "COPY" | "AUTO" | "EXTERNAL"; postedAt: string | null } | null;
   copyTo?: string | null;
+  /** 사장님이 직접 올린 리뷰 */
+  manual?: boolean;
+}
+
+export interface ApiBookingImport {
+  channel: ApiChannel;
+  channelName: string;
+  created: number;
+  updated: number;
+  cancelled: number;
+  sales: number;
+  from: string | null;
+  to: string | null;
+  skipped: { row: number; reason: string }[];
+  skippedCount: number;
+  dryRun: boolean;
 }
 
 export interface ApiChannelState {
@@ -980,6 +996,27 @@ export class PmsApiClient {
   }
   deleteExpense(propertyId: string, expenseId: string) {
     return this.call<void>("DELETE", `/properties/${propertyId}/expenses/${expenseId}`);
+  }
+  addManualReview(
+    propertyId: string,
+    body: { channel: ApiChannel; rating: number; body: string; author?: string; roomType?: string; postedAt?: string },
+  ) {
+    return this.call<ApiReview>("POST", `/properties/${propertyId}/reviews/manual`, body);
+  }
+  async importBookings(propertyId: string, channel: ApiChannel, file: File, dryRun: boolean) {
+    const form = new FormData();
+    form.append("channel", channel);
+    form.append("dryRun", dryRun ? "1" : "0");
+    form.append("file", file);
+    const res = await fetch(`${this.baseUrl.replace(/\/$/, "")}/api/v1/properties/${propertyId}/ledger/bookings/import`, {
+      method: "POST",
+      headers: this.baseHeaders(),
+      body: form,
+      cache: "no-store",
+    });
+    const data = (await res.json().catch(() => ({}))) as ApiBookingImport & { message?: string; errorCode?: string };
+    if (!res.ok) throw new ApiError(res.status, data.errorCode ?? "UNKNOWN", data.message ?? "파일을 올리지 못했어요.");
+    return data;
   }
   async uploadReceipt(propertyId: string, file: File) {
     const form = new FormData();

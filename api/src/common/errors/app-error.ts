@@ -53,6 +53,21 @@ export const Errors = {
   bizClosed: () => new AppError(HttpStatus.BAD_REQUEST, 'BIZ_CLOSED', '휴업 또는 폐업한 사업자예요.'),
   consentRequired: () =>
     new AppError(HttpStatus.BAD_REQUEST, 'CONSENT_REQUIRED', '채널 계정 정보 위탁·수집에 동의해 주세요.'),
+  reviewDuplicate: () =>
+    new AppError(HttpStatus.CONFLICT, 'REVIEW_DUPLICATE', '이미 올린 리뷰예요. 리뷰함에서 확인해 주세요.'),
+  sheetType: () =>
+    new AppError(
+      HttpStatus.BAD_REQUEST,
+      'SHEET_TYPE',
+      '엑셀(.xlsx) 이나 CSV 파일만 올릴 수 있어요. .xls 는 엑셀에서 .xlsx 로 다시 저장해 주세요.',
+    ),
+  sheetColumns: (missing: string[]) =>
+    new AppError(
+      HttpStatus.BAD_REQUEST,
+      'SHEET_COLUMNS',
+      `파일에서 ${missing.join(' · ')} 칸을 찾지 못했어요. 파트너센터에서 받은 예약 목록 파일이 맞는지 확인해 주세요.`,
+      { missing },
+    ),
   channelNotReady: (name: string) =>
     new AppError(
       HttpStatus.CONFLICT,

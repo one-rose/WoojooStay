@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { isLiveApi } from "@/infrastructure";
 import { LinkedReviewsScreen, ScreenSkeleton } from "@/ui/pms";
-import { forwardReviewAction, redraftAction, replyAction } from "../../_lib/actions";
+import { addManualReviewAction, forwardReviewAction, redraftAction, replyAction } from "../../_lib/actions";
 import { getRepository } from "../../_lib/session";
 
 export const metadata: Metadata = { title: "리뷰 관리" };
@@ -22,7 +22,16 @@ async function Reviews() {
     <LinkedReviewsScreen
       reviews={reviews}
       channels={channels}
-      actions={isLiveApi ? { reply: replyAction, redraft: redraftAction, forward: forwardReviewAction } : undefined}
+      actions={
+        isLiveApi
+          ? {
+              reply: replyAction,
+              redraft: redraftAction,
+              forward: forwardReviewAction,
+              addManual: addManualReviewAction,
+            }
+          : undefined
+      }
     />
   );
 }

@@ -6,7 +6,9 @@ import { AutoHours, ReplyVia, ReviewStatus, type Channel } from '../generated/pr
 import { EventsService } from '../events/events.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { ReviewsService } from './reviews.service.js';
+import { createHash } from 'node:crypto';
+import { Errors } from '../common/errors/app-error.js';
+import { MANUAL_PREFIX, ReviewsService, isManual, toView } from './reviews.service.js';
 import { needsHumanReview, sentimentOf } from './sensitive.js';
 
 /** 채널에서 가져온 리뷰를 저장하고, AI 초안을 미리 만들고, 조건이 맞으면 자동 응대 (F0-05, F1-03, F1-08) */
@@ -21,7 +23,13 @@ export class ReviewIngestService {
     private readonly events: EventsService,
   ) {}
 
-  async ingest(propertyId: string, channel: Channel, items: ExternalReview[]): Promise<{ created: number }> {
+  /** quiet: 사장님이 직접 올린 것 — '새 리뷰를 가져왔어요' 알림은 보내지 않는다 */
+  async ingest(
+    propertyId: string,
+    channel: Channel,
+    items: ExternalReview[],
+    opts: { quiet?: boolean } = {},
+  ): Promise<{ created: number }> {
     let created = 0;
     const lowRated: string[] = [];
     for (const item of items) {
@@ -61,7 +69,7 @@ export class ReviewIngestService {
       await this.events.record('DRAFT_CREATE', { propertyId, meta: { reviewId: review.id, auto: true } });
       await this.maybeAutoReply(review.id, propertyId, channel, review.rating, review.needsReview);
     }
-    if (created > 0) {
+    if (created > 0 && !opts.quiet) {
       const name = CHANNEL_CATALOG[channel].name;
       await this.notifications.notifyProperty(
         propertyId,
@@ -82,6 +90,53 @@ export class ReviewIngestService {
     return { created };
   }
 
+  /**
+   * 리뷰 직접 올리기 — 채널 자동 연동 전, 파트너센터의 리뷰를 옮겨 붙이면 AI 답글 초안을 만든다.
+   * 같은 채널 · 같은 내용은 한 번만 (두 번 눌러도 하나).
+   */
+  async addManual(
+    propertyId: string,
+    userId: string,
+    input: { channel: Channel; rating: number; body: string; author?: string; roomType?: string; postedAt?: string },
+  ) {
+    const body = input.body.trim();
+    const externalId =
+      MANUAL_PREFIX +
+      createHash('sha256')
+        .update(`${input.channel}|${body.replace(/\s+/g, ' ')}`)
+        .digest('hex')
+        .slice(0, 24);
+    const exists = await this.prisma.review.findUnique({
+      where: { propertyId_channel_externalId: { propertyId, channel: input.channel, externalId } },
+    });
+    if (exists) throw Errors.reviewDuplicate();
+    // 날짜만 받으니 그날 낮 12시로, 앞날이면 지금으로
+    const day = input.postedAt ? new Date(`${input.postedAt}T12:00:00+09:00`) : new Date();
+    const postedAt = day.getTime() > Date.now() ? new Date() : day;
+    await this.ingest(
+      propertyId,
+      input.channel,
+      [
+        {
+          externalId,
+          author: input.author?.trim() || '고객',
+          rating: input.rating,
+          body,
+          photos: [],
+          roomType: input.roomType?.trim() || undefined,
+          postedAt,
+        },
+      ],
+      { quiet: true },
+    );
+    await this.events.record('REVIEW_MANUAL', { userId, propertyId, meta: { channel: input.channel } });
+    const review = await this.prisma.review.findUniqueOrThrow({
+      where: { propertyId_channel_externalId: { propertyId, channel: input.channel, externalId } },
+      include: { draft: true, reply: true },
+    });
+    return toView(review);
+  }
+
   /** F1-08 — 켜져 있고, 별점 기준 이상, 확인 필요 아님, 자동 게시 채널, 시간대 맞을 때만 */
   private async maybeAutoReply(
     reviewId: string,
@@ -93,6 +148,8 @@ export class ReviewIngestService {
     const s = await this.reviews.settings(propertyId);
     if (!s.autoEnabled || needsReview || rating < s.autoMinRating) return;
     if (CHANNEL_CATALOG[channel].replyMode !== 'API') return;
+    const row = await this.prisma.review.findUnique({ where: { id: reviewId }, select: { externalId: true } });
+    if (!row || isManual(row.externalId)) return;
     const hour = kstHour();
     if (s.autoHours === AutoHours.DAYTIME && (hour < 9 || hour >= 21)) return;
     const draft = await this.prisma.replyDraft.findUnique({ where: { reviewId } });

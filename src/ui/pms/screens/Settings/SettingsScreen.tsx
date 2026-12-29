@@ -521,7 +521,8 @@ function ChannelsSection({
       {message && <div className="se-invite__msg">{message}</div>}
       {channels.some((c) => !c.ready) && (
         <p className="se-foot">
-          채널 자동 연동은 채널사와 협의 중이라 아직 열지 않았어요. 열리면 알림으로 알려 드릴게요.
+          채널 자동 연동은 채널사와 협의 중이라 아직 열지 않았어요. 그동안은 리뷰 관리의 ‘리뷰 직접 올리기’와 매출장부의
+          ‘예약 엑셀 올리기’로 쓸 수 있어요.
         </p>
       )}
       <p className="se-foot">

@@ -2,7 +2,8 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, PropertyRoles, type AuthUser } from '../common/decorators/auth.decorators.js';
 import { Role } from '../generated/prisma/enums.js';
-import { ListReviewsQuery, PostReplyDto, ReplySettingsDto } from './dto/review.dto.js';
+import { ListReviewsQuery, ManualReviewDto, PostReplyDto, ReplySettingsDto } from './dto/review.dto.js';
+import { ReviewIngestService } from './review-ingest.service.js';
 import { ReviewsService } from './reviews.service.js';
 
 @ApiTags('AI 리뷰 (F1-01 ~ F1-08)')
@@ -10,7 +11,20 @@ import { ReviewsService } from './reviews.service.js';
 @PropertyRoles([Role.OWNER, Role.MANAGER])
 @Controller('properties/:propertyId')
 export class ReviewsController {
-  constructor(private readonly reviews: ReviewsService) {}
+  constructor(
+    private readonly reviews: ReviewsService,
+    private readonly ingest: ReviewIngestService,
+  ) {}
+
+  @Post('reviews/manual')
+  @ApiOperation({ summary: '리뷰 직접 올리기 — 채널 연동 전, 파트너센터 리뷰를 옮겨 붙이면 AI 초안까지' })
+  addManual(
+    @Param('propertyId', ParseUUIDPipe) propertyId: string,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ManualReviewDto,
+  ) {
+    return this.ingest.addManual(propertyId, user.id, dto);
+  }
 
   @Get('reviews')
   @ApiOperation({ summary: '리뷰 통합 목록 + 탭별 건수' })

@@ -12,8 +12,10 @@ import {
   IsUUID,
   MaxLength,
   Min,
+  MinLength,
   Max,
 } from 'class-validator';
+import { IsCalendarDate } from '../../common/validation/date-fields.js';
 import { AutoHours, Channel, Tone } from '../../generated/prisma/enums.js';
 
 export const REVIEW_TABS = ['all', 'unanswered', 'positive', 'improve'] as const;
@@ -49,6 +51,43 @@ export class ListReviewsQuery {
   @Min(1)
   @Max(50)
   limit = 20;
+}
+
+/** 채널 연동 전 — 사장님이 파트너센터의 리뷰를 옮겨 붙인다 */
+export class ManualReviewDto {
+  @ApiProperty({ enum: Channel })
+  @IsEnum(Channel)
+  channel: Channel;
+
+  @ApiProperty({ example: 5 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  rating: number;
+
+  @ApiProperty({ description: '리뷰 내용' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(3000)
+  body: string;
+
+  @ApiPropertyOptional({ example: '김*수' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  author?: string;
+
+  @ApiPropertyOptional({ example: '디럭스 더블' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  roomType?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-20', description: '리뷰 쓴 날 (기본 오늘)' })
+  @IsOptional()
+  @IsCalendarDate()
+  postedAt?: string;
 }
 
 export class PostReplyDto {

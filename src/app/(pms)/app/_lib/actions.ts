@@ -3,13 +3,16 @@
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
+import { CHANNEL_OPTIONS } from "@/core";
 import type {
   ActionResult,
+  BookingImportResult,
   ChannelId,
   ClockLocation,
   ExpenseInput,
   FloorPlanReading,
   GuestReview,
+  ManualReviewInput,
   OpsActions,
   PortfolioPeople,
   RoomLog,
@@ -318,6 +321,38 @@ export async function replyAction(
     const r = await api.reply(forProperty ?? propertyId, reviewId, text);
     const review = forProperty ? { ...toReview(r), propertyId: forProperty } : toReview(r);
     return { ok: true, data: { review, copyTo: r.copyTo ?? null } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function addManualReviewAction(input: ManualReviewInput): Promise<ActionResult<{ review: GuestReview }>> {
+  const { api, propertyId } = await authed();
+  try {
+    const r = await api.addManualReview(propertyId, {
+      channel: toApiChannel(input.channel),
+      rating: input.rating,
+      body: input.body,
+      author: input.author.trim() || undefined,
+      roomType: input.roomType.trim() || undefined,
+      postedAt: input.postedAt || undefined,
+    });
+    return { ok: true, data: { review: toReview(r) } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** 채널 예약 엑셀·CSV — dryRun 이면 읽은 결과만 */
+export async function importBookingsAction(form: FormData): Promise<ActionResult<BookingImportResult>> {
+  const { api, propertyId } = await authed();
+  const file = form.get("file");
+  const channel = String(form.get("channel") ?? "") as ChannelId;
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "올릴 파일을 골라 주세요." };
+  if (!CHANNEL_OPTIONS.some((c) => c.id === channel)) return { ok: false, message: "채널을 골라 주세요." };
+  try {
+    const r = await api.importBookings(propertyId, toApiChannel(channel), file, form.get("dryRun") === "1");
+    return { ok: true, data: r };
   } catch (e) {
     return fail(e);
   }

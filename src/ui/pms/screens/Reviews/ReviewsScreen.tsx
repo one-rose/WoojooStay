@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  CHANNEL_OPTIONS,
   matchesReviewTab,
   type ChannelConnection,
   type ChannelId,
@@ -13,6 +14,7 @@ import {
 import { cx, josa } from "@/shared";
 import { ReviewPhoto } from "@/ui/media";
 import { Badge, ChannelChip, Icon, PageHead, PmButton, Stars, Tag } from "../../components";
+import { ManualReviewDialog } from "./ManualReviewDialog";
 import { clearReplyDraft, loadReplyDraft, saveReplyDraft } from "./reply-drafts";
 import "./reviews.css";
 
@@ -58,7 +60,7 @@ const GUIDE_KEY = "uz:review-guide-closed";
 /** 연결이 끊긴 채널의 리뷰도 보이도록 — 채널 정보가 없으면 복사 게시로 본다 */
 const fallbackChannel = (id: ChannelId): ChannelConnection => ({
   channel: id,
-  name: id,
+  name: CHANNEL_OPTIONS.find((c) => c.id === id)?.name ?? id,
   replyMode: "copy",
   status: "error",
   lastSyncedAt: "-",
@@ -90,6 +92,12 @@ export function ReviewsScreen({
     [channels],
   );
   const conn = (id: ChannelId) => channelMap[id] ?? fallbackChannel(id);
+  /** 직접 올린 리뷰는 채널과 이어져 있지 않아 늘 복사해서 붙여넣기 */
+  const connOf = (r: GuestReview): ChannelConnection => {
+    const c = conn(r.channel);
+    return r.manual ? { ...c, replyMode: "copy" } : c;
+  };
+  const [adding, setAdding] = useState(false);
   const startTab: ReviewTab = isTab(initialTab) ? initialTab : linked ? "all" : "unanswered";
   const [tab, setTabState] = useState<ReviewTab>(startTab);
   /** 방금 답글을 단 리뷰 — 분류에서 빠져도 사장님이 다음으로 넘길 때까지 그 자리에 둔다 */
@@ -255,7 +263,7 @@ export function ReviewsScreen({
 
   const post = (review: GuestReview) => {
     const draft = stateOf(review).draft;
-    const c = conn(review.channel);
+    const c = connOf(review);
     if (!draft.trim()) return;
     // 복사 게시: 클릭한 그 순간에 복사하고 창을 연다 (서버를 기다리면 브라우저가 팝업·복사를 막는다)
     let win: Window | null = null;
@@ -334,9 +342,16 @@ export function ReviewsScreen({
           title="리뷰 관리"
           desc="채널마다 흩어진 리뷰를 모으고, 리뷰 내용을 짚은 답글 초안을 미리 써 둬요. 확인하고 게시만 하면 돼요."
           actions={
-            <PmButton icon="settings" href="/app/reviews/settings">
-              답글 말투 설정
-            </PmButton>
+            <>
+              {actions?.addManual && (
+                <PmButton icon="plus" onClick={() => setAdding(true)}>
+                  리뷰 직접 올리기
+                </PmButton>
+              )}
+              <PmButton icon="settings" href="/app/reviews/settings">
+                답글 말투 설정
+              </PmButton>
+            </>
           }
         />
       )}
@@ -456,7 +471,18 @@ export function ReviewsScreen({
           {list.length === 0 && (
             <li className="rv-empty">
               <Icon name="check" size={22} />
-              <p>{tab === "low" ? "답글을 기다리는 낮은 별점 리뷰가 없어요." : "이 분류에는 리뷰가 없어요."}</p>
+              <p>
+                {items.length === 0 && actions?.addManual
+                  ? "아직 리뷰가 없어요. 파트너센터의 리뷰를 '리뷰 직접 올리기'로 옮겨 오면 답글 초안을 써 드려요."
+                  : tab === "low"
+                    ? "답글을 기다리는 낮은 별점 리뷰가 없어요."
+                    : "이 분류에는 리뷰가 없어요."}
+              </p>
+              {items.length === 0 && actions?.addManual && (
+                <PmButton size="sm" icon="plus" onClick={() => setAdding(true)}>
+                  리뷰 직접 올리기
+                </PmButton>
+              )}
             </li>
           )}
           {list.map((r) => {
@@ -487,6 +513,7 @@ export function ReviewsScreen({
                         <Icon name="photo" size={14} /> {r.photos.length}
                       </span>
                     )}
+                    {r.manual && <span className="rv-manual">직접 올림</span>}
                     <span className="rv-item__room">{r.roomType}</span>
                   </span>
                 </button>
@@ -500,7 +527,7 @@ export function ReviewsScreen({
             key={selected.id}
             review={selected}
             propertyName={propertyOf(selected)}
-            channel={conn(selected.channel)}
+            channel={connOf(selected)}
             state={stateOf(selected)}
             answered={isAnswered(selected)}
             onBack={() => setMobileDetail(false)}
@@ -520,6 +547,23 @@ export function ReviewsScreen({
           <Icon name={toast.bad ? "alert" : "check"} size={16} swap />
           {toast.text}
         </div>
+      )}
+      {adding && actions?.addManual && (
+        <ManualReviewDialog
+          onAdd={actions.addManual}
+          onClose={() => setAdding(false)}
+          onDone={(review) => {
+            setAdding(false);
+            setItems((list) => [review, ...list.filter((x) => x.id !== review.id)]);
+            setLocal((prev) => ({ ...prev, [review.id]: { draft: review.aiDraft } }));
+            setTabState("all");
+            setStickyId(review.id);
+            setSelectedId(review.id);
+            setMobileDetail(true);
+            setToast("리뷰를 올리고 답글 초안을 써 두었어요.");
+            router.refresh();
+          }}
+        />
       )}
     </div>
   );
@@ -574,10 +618,13 @@ function ReviewDetail({
         <Stars rating={review.rating} />
         <span className="rv-detail__author">{review.author}</span>
         <span className="rv-detail__meta">
-          <span>{review.roomType}</span>
-          <span>
-            투숙 <span className="num">{review.stayDate.slice(5).replace("-", ".")}</span>
-          </span>
+          {review.roomType && <span>{review.roomType}</span>}
+          {review.stayDate && (
+            <span>
+              투숙 <span className="num">{review.stayDate.slice(5).replace("-", ".")}</span>
+            </span>
+          )}
+          {review.manual && <span>직접 올림</span>}
           <span>
             작성 <span className="num">{review.postedAt.slice(5).replace("-", ".")}</span>
           </span>
@@ -709,8 +756,10 @@ function ReviewDetail({
           </div>
           {channel.replyMode === "copy" && (
             <p className="rv-reply__hint">
-              {josa(channel.name, "은/는")} 아직 자동 등록이 안 돼서 파트너센터에 직접 붙여넣어야 해요. 누르면 답글을
-              복사하고 파트너센터를 새 창으로 열어요.
+              {review.manual
+                ? "직접 올린 리뷰라 답글도 파트너센터에 직접 붙여넣어야 해요."
+                : `${josa(channel.name, "은/는")} 아직 자동 등록이 안 돼서 파트너센터에 직접 붙여넣어야 해요.`}{" "}
+              누르면 답글을 복사하고 파트너센터를 새 창으로 열어요.
             </p>
           )}
         </section>

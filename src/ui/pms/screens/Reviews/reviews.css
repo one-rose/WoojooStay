@@ -706,3 +706,57 @@
     min-height: var(--pm-touch);
   }
 }
+
+/* 리뷰 직접 올리기 (채널 연동 전) */
+.rv-add {
+  display: grid;
+  gap: var(--pm-s3);
+}
+.rv-add__two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--pm-s3);
+}
+.rv-add__stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rv-add__star {
+  min-width: 52px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--pm-line);
+  border-radius: var(--pm-r-md);
+  background: var(--pm-surface);
+  color: var(--pm-ink-2);
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.rv-add__star:hover {
+  background: var(--pm-neutral-bg);
+}
+.rv-add__star.is-on {
+  border-color: var(--pm-navy);
+  background: var(--pm-navy);
+  color: oklch(100% 0 0);
+  font-weight: 600;
+}
+.rv-add__body {
+  min-height: 132px;
+  resize: vertical;
+  line-height: 1.6;
+}
+@media (max-width: 480px) {
+  .rv-add__two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* 직접 올린 리뷰 표시 */
+.rv-manual {
+  font-size: var(--pm-fs-cap, 12px);
+  color: var(--pm-muted);
+}

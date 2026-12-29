@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { isLiveApi, pmsRepository as sample } from "@/infrastructure";
 import { LedgerScreen, ScreenSkeleton } from "@/ui/pms";
-import { setAdSpendAction } from "../../_lib/actions";
+import { importBookingsAction, setAdSpendAction } from "../../_lib/actions";
 import { getRepository } from "../../_lib/session";
 
 export const metadata: Metadata = { title: "디지털매출장부" };
@@ -34,7 +34,7 @@ async function Ledger({ searchParams }: { searchParams: PageProps<"/app/ledger">
       today={dashboard.date}
       navigable={isLiveApi}
       live={isLiveApi}
-      actions={isLiveApi ? { setAdSpend: setAdSpendAction } : undefined}
+      actions={isLiveApi ? { setAdSpend: setAdSpendAction, importBookings: importBookingsAction } : undefined}
     />
   );
 }

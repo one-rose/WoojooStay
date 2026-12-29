@@ -77,6 +77,46 @@ export interface GuestReview {
   needsReview?: boolean;
   /** 통합 리뷰함(F8)에서만 — 이 리뷰가 달린 업장 */
   propertyId?: string;
+  /** 사장님이 직접 올린 리뷰 — 채널 연동 전. 답글은 늘 복사해서 붙여넣기 */
+  manual?: boolean;
+}
+
+/** 채널 이름 (직접 올리기에서 고르는 목록) — 연동 순서와 같게 */
+export const CHANNEL_OPTIONS: readonly { id: ChannelId; name: string }[] = [
+  { id: "yanolja", name: "야놀자" },
+  { id: "yeogi", name: "여기어때" },
+  { id: "naver", name: "네이버" },
+  { id: "agoda", name: "아고다" },
+  { id: "trip", name: "트립닷컴" },
+  { id: "hotels", name: "호텔스닷컴" },
+  { id: "onda", name: "온다" },
+  { id: "kkul", name: "꿀스테이" },
+  { id: "ddnayo", name: "떠나요" },
+];
+
+/** 리뷰 직접 올리기 */
+export interface ManualReviewInput {
+  channel: ChannelId;
+  rating: 1 | 2 | 3 | 4 | 5;
+  body: string;
+  author: string;
+  roomType: string;
+  /** YYYY-MM-DD, 비우면 오늘 */
+  postedAt: string;
+}
+
+/** 예약 엑셀 올리기 결과 (미리 보기 · 올린 뒤 같은 모양) */
+export interface BookingImportResult {
+  channelName: string;
+  created: number;
+  updated: number;
+  cancelled: number;
+  sales: number;
+  from: string | null;
+  to: string | null;
+  skipped: readonly { row: number; reason: string }[];
+  skippedCount: number;
+  dryRun: boolean;
 }
 
 export type ReviewTab = "all" | "unanswered" | "low" | "positive" | "improve";
@@ -197,6 +237,8 @@ export interface ReviewActions {
   redraft: (reviewId: string, propertyId?: string) => Promise<ActionResult<{ review: GuestReview }>>;
   /** 리뷰 내용을 현장(인수인계)으로 넘기기 — 연락 요청·시설 불만처럼 현장이 챙길 일 */
   forward?: (body: string, propertyId?: string) => Promise<ActionResult>;
+  /** 리뷰 직접 올리기 (채널 연동 전) */
+  addManual?: (input: ManualReviewInput) => Promise<ActionResult<{ review: GuestReview }>>;
 }
 
 /** 운영자 로그인 (F0-14) */

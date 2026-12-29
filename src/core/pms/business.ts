@@ -1,5 +1,5 @@
 import type { AdminActivation, AdminAttention, AdminPilotKpi, AdminPropertyPilotDetail } from "./admin-pilot";
-import type { ActionResult, ChannelId, PropertyType } from "./pms";
+import type { ActionResult, BookingImportResult, ChannelId, PropertyType } from "./pms";
 
 /* ── 디지털매출장부 (F2-01 · F2-03 · F2-05 · F2-06) ─────────── */
 
@@ -45,6 +45,8 @@ export interface UpcomingSales {
 /** 매출장부 동작 — 채널 광고비 직접 입력 (사장님·매니저) */
 export interface LedgerActions {
   setAdSpend: (channel: ChannelId, month: string, amount: number) => Promise<ActionResult>;
+  /** 채널 예약 엑셀·CSV (form: channel · dryRun · file) */
+  importBookings?: (form: FormData) => Promise<ActionResult<BookingImportResult>>;
 }
 
 export interface SettlementDay {

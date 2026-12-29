@@ -19,6 +19,10 @@ export const EVENT_KINDS = [
   'ROOM_STATUS',
   /** 평면도 사진으로 객실 읽기 (meta: 사진 수 · 찾은 객실 수 · 엔진) */
   'ROOMS_FLOOR_PLAN',
+  /** 예약 엑셀·CSV 올리기 (meta: 채널 · 새로 · 바뀐 건수) */
+  'BOOKING_IMPORT',
+  /** 리뷰 직접 올리기 (채널 연동 전) */
+  'REVIEW_MANUAL',
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

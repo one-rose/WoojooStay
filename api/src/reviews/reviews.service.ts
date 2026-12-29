@@ -126,7 +126,7 @@ export class ReviewsService {
     if (!body) throw Errors.replyEmpty();
     const review = await this.find(propertyId, reviewId);
     if (review.status !== ReviewStatus.UNANSWERED) throw Errors.alreadyAnswered();
-    const mode = CHANNEL_CATALOG[review.channel].replyMode;
+    const mode = replyModeOf(review);
     // 먼저 '게시 중'으로 잡는다 — 동시에 두 번 눌러도 한 요청만 채널로 보낸다
     const claimed = await this.prisma.review.updateMany({
       where: { id: reviewId, status: ReviewStatus.UNANSWERED },
@@ -236,6 +236,12 @@ export class ReviewsService {
   }
 }
 
+/** 사장님이 직접 올린 리뷰의 externalId 머리 — 채널에 없는 번호라 답글은 늘 복사해서 붙여넣기 */
+export const MANUAL_PREFIX = 'manual:';
+export const isManual = (externalId: string) => externalId.startsWith(MANUAL_PREFIX);
+export const replyModeOf = (r: { channel: ReviewRow['channel']; externalId: string }) =>
+  isManual(r.externalId) ? 'COPY' : CHANNEL_CATALOG[r.channel].replyMode;
+
 /** 초안과 게시 문장 비교용 — 앞뒤·연속 공백만 정리 */
 function normalize(t: string) {
   return t.trim().replace(/\s+/g, ' ');
@@ -247,7 +253,8 @@ export function toView(r: ReviewRow) {
     id: r.id,
     channel: r.channel,
     channelName: meta.name,
-    replyMode: meta.replyMode,
+    replyMode: replyModeOf(r),
+    manual: isManual(r.externalId),
     author: r.author,
     rating: r.rating,
     body: r.body,

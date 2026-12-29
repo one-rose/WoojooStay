@@ -109,6 +109,7 @@ export function toReview(r: ApiReview): GuestReview {
     reply: r.reply?.text,
     replyExternal: r.reply?.via === "EXTERNAL" || undefined,
     needsReview: r.needsReview || undefined,
+    manual: r.manual || undefined,
   };
 }
 
