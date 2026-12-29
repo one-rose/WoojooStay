@@ -87,7 +87,8 @@ async function afterLogin(accessToken: string, next?: string): Promise<string> {
   }
   if (!first) {
     jar.delete(COOKIE.property);
-    return "/app/onboarding";
+    // 우주밸리에서 미리 채운 업장 등록 화면이면 그 주소 그대로
+    return next?.startsWith("/app/onboarding?") ? safeAppPath(next, "/app/onboarding") : "/app/onboarding";
   }
   const current = jar.get(COOKIE.property)?.value;
   const keep = me.properties.find((p) => p.id === current && p.role !== "STAFF");

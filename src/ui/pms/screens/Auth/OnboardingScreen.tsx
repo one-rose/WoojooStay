@@ -39,6 +39,8 @@ interface OnboardingScreenProps {
   trialDays?: number;
   /** 체험 모드 — 첫 가치 미리보기에 쓸 예시 리뷰 */
   demoSample?: GuestReview | null;
+  /** 우주밸리 분석에서 넘어왔을 때 미리 채울 값 (이름 · 주소 · 객실 수) */
+  prefill?: { name?: string; address?: string; rooms?: string } | null;
 }
 
 /** 가입 직후 온보딩 — 업장 등록(F0-02) · 채널 연동(F0-04) · 구독 선택(F0-08) */
@@ -53,6 +55,7 @@ export function OnboardingScreen({
   ownerName = "",
   trialDays = 30,
   demoSample = null,
+  prefill = null,
 }: OnboardingScreenProps) {
   const router = useRouter();
   const [step, setStep] = useState(initialStep);
@@ -62,9 +65,9 @@ export function OnboardingScreen({
   const [bizStatus, setBizStatus] = useState<string>("");
   const [linked, setLinked] = useState<string[]>([]);
   const [form, setForm] = useState({
-    name: actions ? "" : "스테이 오르빗 을지로",
-    address: actions ? "" : "서울 중구 을지로 OO길 12",
-    rooms: actions ? "" : "42",
+    name: prefill?.name ?? (actions ? "" : "스테이 오르빗 을지로"),
+    address: prefill?.address ?? (actions ? "" : "서울 중구 을지로 OO길 12"),
+    rooms: prefill?.rooms ?? (actions ? "" : "42"),
     bizNo: actions ? "" : "123-45-67891",
     ownerName: actions ? ownerName : "정현",
   });
@@ -188,7 +191,11 @@ export function OnboardingScreen({
         {step === 0 && (
           <section className="ob-panel">
             <h1>운영하는 숙소를 알려 주세요</h1>
-            <p className="ob-desc">업장마다 채널·구독·데이터를 따로 관리해요. 여러 곳이면 하나씩 등록하면 돼요.</p>
+            <p className="ob-desc">
+              {prefill
+                ? "우주밸리에서 분석한 건물 정보를 미리 채웠어요. 맞는지 확인하고 고쳐 주세요."
+                : "업장마다 채널·구독·데이터를 따로 관리해요. 여러 곳이면 하나씩 등록하면 돼요."}
+            </p>
             <AxTextField label="업장 이름" value={form.name} onChange={setV("name")} />
             <Field label="숙박 유형" required hint="유형에 맞는 화면을 먼저 보여드려요 (모텔은 대실 집계 등)">
               <div className="pm-choice">

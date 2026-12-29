@@ -41,7 +41,9 @@ export default function OnboardingPage({ searchParams }: PageProps<"/app/onboard
  * 업장을 하나 더 등록할 때만 ?add=1 로 들어온다.
  */
 async function Onboarding({ searchParams }: { searchParams: PageProps<"/app/onboarding">["searchParams"] }) {
-  const { add } = await searchParams;
+  const sp = await searchParams;
+  const add = sp.add;
+  const prefill = valleyPrefill(sp);
   // 예시 저장소는 날짜를 오늘 기준으로 옮긴다 — 빌드 때 굳히지 않게 요청 시점에
   await connection();
   // 채널 목록은 고정 목록이라 예시 저장소에서 가져온다
@@ -72,7 +74,8 @@ async function Onboarding({ searchParams }: { searchParams: PageProps<"/app/onbo
     // 방금 등록한 업장의 온보딩을 이어서 하는 중이면 채널 연결 단계부터
     const inProgress = (await cookies()).get(COOKIE.onboarding)?.value;
     resume = Boolean(inProgress && inProgress === s.propertyId && me?.properties.some((p) => p.id === inProgress));
-    if (owned && add !== "1" && !resume) redirect("/app");
+    // 우주밸리 분석에서 '이 건물로 등록'을 눌렀으면 업장이 있어도 등록 폼으로
+    if (owned && add !== "1" && !prefill && !resume) redirect("/app");
     // 직원으로라도 속한 업장이 있으면 이미 알고 쓰는 사람 — 바로 업장 등록 폼
     if (me?.properties.length) intro = false;
     ownerName = me?.name ?? "";
@@ -93,9 +96,24 @@ async function Onboarding({ searchParams }: { searchParams: PageProps<"/app/onbo
       logoutPath={isLiveApi ? "/app/session/logout" : undefined}
       ownerName={ownerName}
       trialDays={trialDays}
+      prefill={resume ? null : prefill}
       demoSample={
         [...sampleReviews].filter((r) => r.status === "unanswered").sort((a, b) => a.rating - b.rating)[0] ?? null
       }
     />
   );
+}
+
+/** 우주밸리 분석 → 미리 채울 값. 글자 수 · 모양이 맞는 것만 */
+function valleyPrefill(sp: Record<string, string | string[] | undefined>) {
+  if (sp.from !== "valley") return null;
+  const one = (v: string | string[] | undefined, max: number) =>
+    typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined;
+  const rooms = one(sp.rooms, 4);
+  const p = {
+    name: one(sp.name, 60),
+    address: one(sp.address, 120),
+    rooms: rooms && /^[1-9]\d{0,3}$/.test(rooms) ? rooms : undefined,
+  };
+  return p.name || p.address || p.rooms ? p : null;
 }
