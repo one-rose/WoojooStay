@@ -17,6 +17,12 @@ REMOTE=$(git rev-parse '@{u}')
 echo "$(date '+%F %T') 우주스테이 새 코드 ${LOCAL:0:7} → ${REMOTE:0:7}"
 git merge -q --ff-only '@{u}'
 cd "${VALLEY_DEPLOY:-$HOME/uzuValley/deploy}"
-docker compose up -d --build stay-db stay-api stay-web
+# 우주밸리 빌드와 겹치면 메모리(4GB)가 모자라 서비스가 죽을 수 있다 — 서로 끝날 때까지 기다린다
+exec 8>/tmp/uzu-build.lock
+flock -w 1800 8
+# 하나씩 빌드한 뒤 바꿔 끼운다
+docker compose build stay-api
+docker compose build stay-web
+docker compose up -d stay-db stay-api stay-web
 docker image prune -f >/dev/null
 echo "$(date '+%F %T') 우주스테이 반영 끝"

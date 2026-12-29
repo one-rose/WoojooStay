@@ -111,4 +111,6 @@ Lightsail **자동 스냅샷**(인스턴스 → 스냅샷 → 자동 스냅샷 �
 
 - 반영은 따로: 이 저장소 push → `.github/workflows/deploy.yml` 이 `deploy/cohost-update.sh` 를 돌려 우주스테이 것(stay-db · stay-api · stay-web)만 다시 띄운다. 우주밸리 push 는 우주밸리 것만.
 - 손으로: `bash ~/uzuStay/deploy/cohost-update.sh --force`
+- 백업: 같은 서버에 올렸으면 우주밸리 `deploy/backup.sh` 하나가 우주스테이 DB · 사진까지 함께 백업한다 (`~/backups/uzustay`).
+- 예시 채널: 운영(production)에서는 채널 연결이 '준비 중'으로 막힌다. 시연 서버만 stay.env 에 `SAMPLE_CHANNELS=true`.
 - Secrets 3개(LIGHTSAIL_HOST · LIGHTSAIL_USER · LIGHTSAIL_KEY)는 우주밸리 저장소와 같은 값.
