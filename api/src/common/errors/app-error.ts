@@ -157,7 +157,8 @@ export const Errors = {
   adminSelf: () =>
     new AppError(HttpStatus.FORBIDDEN, 'ADMIN_SELF', '내 계정의 사용 여부는 다른 최고 관리자가 바꿔야 해요.'),
   conflict: () => new AppError(HttpStatus.CONFLICT, 'CONFLICT', '이미 처리된 요청이에요. 새로고침해 주세요.'),
-  badInput: () => new AppError(HttpStatus.BAD_REQUEST, 'BAD_INPUT', '보낸 값이 올바르지 않아요. 다시 확인해 주세요.'),
+  badInput: (message = '보낸 값이 올바르지 않아요. 다시 확인해 주세요.') =>
+    new AppError(HttpStatus.BAD_REQUEST, 'BAD_INPUT', message),
   payrollLocked: () =>
     new AppError(HttpStatus.CONFLICT, 'PAYROLL_LOCKED', '이 달 급여가 확정됐어요. 급여 확정을 풀고 고쳐 주세요.'),
   missingClockOut: (count: number) =>

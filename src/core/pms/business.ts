@@ -72,6 +72,73 @@ export interface StayMix {
 /* ── 알바관리 (F5-01 ~ F5-04 · F5-06) ─────────────────────── */
 
 export type StaffRole = "front" | "housekeeping" | "night" | "manager";
+
+/* ── 근무표 (근무 종류 · 월간) ── */
+
+/** 근무 종류 색 — 화면 팔레트 이름 */
+export const SCHEDULE_COLORS = ["navy", "blue", "teal", "green", "amber", "orange", "rose", "violet", "gray"] as const;
+export type ScheduleColor = (typeof SCHEDULE_COLORS)[number];
+/** 근무 · 교육(근무로 셈) · 쉬는 날 */
+export type ScheduleCategory = "work" | "training" | "off";
+
+/** 업장이 정한 근무 종류 (24시간 10:00~10:00, 주간 10:00~19:00, 교육, 휴무 …) */
+export interface ScheduleKind {
+  id: string;
+  name: string;
+  /** 표 칸에 보일 글자 (4자까지) */
+  short: string;
+  color: ScheduleColor;
+  category: ScheduleCategory;
+  /** "HH:mm" — 쉬는 날은 null */
+  startTime: string | null;
+  endTime: string | null;
+  hours: number | null;
+  /** 지운 종류 — 지난 칸에만 보이고 새로 고를 수 없다 */
+  archived: boolean;
+}
+
+export interface ScheduleKindInput {
+  name: string;
+  short: string;
+  color: ScheduleColor;
+  category: ScheduleCategory;
+  startTime: string | null;
+  endTime: string | null;
+}
+
+export interface ScheduleCell {
+  kindId: string | null;
+  /** 칸 메모 — 동행하는 신입 이름 등 */
+  note: string | null;
+}
+
+/** 한 달 근무표 — 날짜 × 직원 */
+export interface ScheduleMonthData {
+  month: string;
+  dates: readonly string[];
+  kinds: readonly ScheduleKind[];
+  /** from · until: 이 날짜 안에서만 칸을 쓸 수 있다 (입사 · 퇴사) */
+  members: readonly { id: string; name: string; role: StaffRole; from: string; until: string | null }[];
+  cells: Readonly<Record<string, Readonly<Record<string, ScheduleCell>>>>;
+  memo: string;
+}
+
+export interface ScheduleCellInput {
+  staffId: string;
+  date: string;
+  /** null 이면 칸을 비운다 (미정) */
+  kindId: string | null;
+  /** 보내지 않으면 메모는 그대로 */
+  note?: string | null;
+}
+
+export interface ScheduleActions {
+  setCells: (items: readonly ScheduleCellInput[]) => Promise<ActionResult>;
+  /** id 가 null 이면 새로 만들기 */
+  saveKind: (id: string | null, input: ScheduleKindInput) => Promise<ActionResult<ScheduleKind>>;
+  removeKind: (id: string) => Promise<ActionResult<{ archived: boolean }>>;
+  setMemo: (month: string, body: string) => Promise<ActionResult>;
+}
 export type ContractStatus = "signed" | "sent" | "none";
 
 export interface StaffMember {

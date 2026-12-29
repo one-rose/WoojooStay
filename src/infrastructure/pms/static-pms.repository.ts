@@ -12,6 +12,7 @@ import {
   type PmsRepository,
   type RateGrid,
   type ReplySettings,
+  type ScheduleMonthData,
   type ClockQrData,
   type SettingsData,
   type StaffData,
@@ -111,6 +112,70 @@ export class StaticPmsRepository implements PmsRepository {
       week: { dates: Array.from({ length: 7 }, (_, i) => addDays(B.WEEK_START, i)), shifts: B.WEEK_SHIFTS },
       payroll,
       clockRequests: B.CLOCK_REQUESTS,
+    };
+  }
+
+  /** 예시 근무표 — 기본 종류(주간·야간·휴무) + 이번 주 패턴을 그 달에 되풀이 */
+  async getSchedule(month = "2026-11"): Promise<ScheduleMonthData> {
+    const kinds: ScheduleMonthData["kinds"] = [
+      {
+        id: "k-day",
+        name: "주간",
+        short: "주간",
+        color: "blue",
+        category: "work",
+        startTime: "09:00",
+        endTime: "18:00",
+        hours: 9,
+        archived: false,
+      },
+      {
+        id: "k-night",
+        name: "야간",
+        short: "야간",
+        color: "violet",
+        category: "work",
+        startTime: "22:00",
+        endTime: "09:00",
+        hours: 11,
+        archived: false,
+      },
+      {
+        id: "k-off",
+        name: "휴무",
+        short: "휴무",
+        color: "gray",
+        category: "off",
+        startTime: null,
+        endTime: null,
+        hours: null,
+        archived: false,
+      },
+    ];
+    const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+    const dates = Array.from({ length: last }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
+    const KIND = { day: "k-day", night: "k-night", off: "k-off" } as const;
+    const members = B.STAFF.filter((m) => !m.resigned);
+    const cells = Object.fromEntries(
+      members.map((m) => [
+        m.id,
+        Object.fromEntries(
+          dates.flatMap((d) => {
+            // 월요일 시작 요일 (0 = 월)
+            const wd = (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7;
+            const k = B.WEEK_SHIFTS[m.id]?.[wd];
+            return k && k !== "unset" ? [[d, { kindId: KIND[k], note: null }]] : [];
+          }),
+        ),
+      ]),
+    );
+    return {
+      month,
+      dates,
+      kinds,
+      members: members.map((m) => ({ id: m.id, name: m.name, role: m.role, from: m.joined, until: null })),
+      cells,
+      memo: "",
     };
   }
 

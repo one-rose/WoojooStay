@@ -708,6 +708,9 @@
 }
 
 /* 리뷰 직접 올리기 (채널 연동 전) */
+.rv-add .pm-field + .pm-field {
+  margin-top: 0;
+}
 .rv-add {
   display: grid;
   gap: var(--pm-s3);

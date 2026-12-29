@@ -1,4 +1,17 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
@@ -15,11 +28,17 @@ import {
   RejectClockRequestDto,
   EditAttendanceDto,
   EmployeeDto,
+  ScheduleCellsDto,
+  ScheduleMemoDto,
+  ScheduleQuery,
   ShiftDto,
+  ShiftKindDto,
+  ShiftKindOrderDto,
   SignContractDto,
   StaffQuery,
   UpdateEmployeeDto,
 } from './staff.dto.js';
+import { ScheduleService } from './schedule.service.js';
 import { StaffService } from './staff.service.js';
 import { EventsService } from '../events/events.service.js';
 import { ClockRequestsService } from './clock-requests.service.js';
@@ -38,6 +57,7 @@ export class StaffController {
     private readonly staff: StaffService,
     private readonly events: EventsService,
     private readonly requests: ClockRequestsService,
+    private readonly schedule: ScheduleService,
   ) {}
 
   @Get()
@@ -225,6 +245,74 @@ export class StaffController {
   @ApiOperation({ summary: '근무표 한 칸 (주간·야간·휴무)' })
   shift(@Param('propertyId', ParseUUIDPipe) propertyId: string, @Body() dto: ShiftDto) {
     return this.staff.setShift(propertyId, dto.employeeId, dto.workDate, dto.shiftType);
+  }
+
+  // ─── 근무표 (근무 종류 · 월간) ───────────────────────
+  @Get('shift-kinds')
+  @PropertyRoles([Role.OWNER, Role.MANAGER])
+  @ApiOperation({ summary: '근무 종류 목록 — 처음이면 주간·야간·휴무를 만들어 둔다' })
+  shiftKinds(@Param('propertyId', ParseUUIDPipe) propertyId: string) {
+    return this.schedule.kinds(propertyId);
+  }
+
+  @Post('shift-kinds')
+  @PropertyRoles([Role.OWNER, Role.MANAGER])
+  @ApiOperation({ summary: '근무 종류 만들기 (24시간 · 주간 · 교육 …)' })
+  createShiftKind(@Param('propertyId', ParseUUIDPipe) propertyId: string, @Body() dto: ShiftKindDto) {
+    return this.schedule.createKind(propertyId, dto);
+  }
+
+  @Put('shift-kinds/order')
+  @PropertyRoles([Role.OWNER, Role.MANAGER])
+  @ApiOperation({ summary: '근무 종류 순서' })
+  orderShiftKinds(@Param('propertyId', ParseUUIDPipe) propertyId: string, @Body() dto: ShiftKindOrderDto) {
+    return this.schedule.reorderKinds(propertyId, dto.ids);
+  }
+
+  @Put('shift-kinds/:kindId')
+  @PropertyRoles([Role.OWNER, Role.MANAGER])
+  @ApiOperation({ summary: '근무 종류 고치기 — 이미 짠 칸에도 반영' })
+  updateShiftKind(
+    @Param('propertyId', ParseUUIDPipe) propertyId: string,
+    @Param('kindId', ParseUUIDPipe) kindId: string,
+    @Body() dto: ShiftKindDto,
+  ) {
+    return this.schedule.updateKind(propertyId, kindId, dto);
+  }
+
+  @Delete('shift-kinds/:kindId')
+  @PropertyRoles([Role.OWNER, Role.MANAGER])
+  @ApiOperation({ summary: '근무 종류 지우기 — 쓴 칸이 있으면 숨기기만' })
+  removeShiftKind(
+    @Param('propertyId', ParseUUIDPipe) propertyId: string,
+    @Param('kindId', ParseUUIDPipe) kindId: string,
+  ) {
+    return this.schedule.removeKind(propertyId, kindId);
+  }
+
+  @Get('schedule')
+  @PropertyRoles([Role.OWNER, Role.MANAGER])
+  @ApiOperation({ summary: '한 달 근무표 — 날짜 × 직원 · 근무 종류 · 특이사항' })
+  scheduleMonth(@Param('propertyId', ParseUUIDPipe) propertyId: string, @Query() q: ScheduleQuery) {
+    return this.schedule.month(propertyId, q.month);
+  }
+
+  @Put('schedule/cells')
+  @PropertyRoles([Role.OWNER, Role.MANAGER])
+  @ApiOperation({ summary: '근무표 여러 칸 한 번에 (칠하기 · 드래그) — 하나라도 틀리면 저장 안 함' })
+  scheduleCells(@Param('propertyId', ParseUUIDPipe) propertyId: string, @Body() dto: ScheduleCellsDto) {
+    return this.schedule.setCells(propertyId, dto.items);
+  }
+
+  @Put('schedule/:month/memo')
+  @PropertyRoles([Role.OWNER, Role.MANAGER])
+  @ApiOperation({ summary: '근무표 달 특이사항' })
+  scheduleMemo(
+    @Param('propertyId', ParseUUIDPipe) propertyId: string,
+    @Param('month') m: string,
+    @Body() dto: ScheduleMemoDto,
+  ) {
+    return this.schedule.setMemo(propertyId, month(m), dto.body);
   }
 
   @Post('payroll/:month/calculate')

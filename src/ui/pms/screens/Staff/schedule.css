@@ -1,0 +1,517 @@
+/*
+ * 근무표 (월간) — 엑셀처럼 날짜 × 직원. 근무 종류 색은 같은 밝기(oklch)로 맞춘 9가지.
+ * 칸은 꽉 찬 색 대신 옅은 면 + 왼쪽 막대 (교대표 D-22 와 같은 방식)
+ */
+.sk-navy {
+  --sk: oklch(42% 0.09 262);
+  --sk-bg: oklch(95% 0.018 262);
+}
+.sk-blue {
+  --sk: oklch(55% 0.15 250);
+  --sk-bg: oklch(95% 0.025 250);
+}
+.sk-teal {
+  --sk: oklch(58% 0.1 195);
+  --sk-bg: oklch(95% 0.025 195);
+}
+.sk-green {
+  --sk: oklch(58% 0.13 150);
+  --sk-bg: oklch(95% 0.03 150);
+}
+.sk-amber {
+  --sk: oklch(72% 0.15 80);
+  --sk-bg: oklch(95.5% 0.045 90);
+}
+.sk-orange {
+  --sk: oklch(65% 0.17 45);
+  --sk-bg: oklch(95% 0.03 50);
+}
+.sk-rose {
+  --sk: oklch(60% 0.17 10);
+  --sk-bg: oklch(95% 0.025 10);
+}
+.sk-violet {
+  --sk: oklch(52% 0.15 295);
+  --sk-bg: oklch(95% 0.025 295);
+}
+.sk-gray {
+  --sk: oklch(70% 0.01 260);
+  --sk-bg: oklch(96.5% 0.003 260);
+}
+
+/* 달 이동 */
+.sb-month {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pm-ink);
+}
+.sb-month__nav {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--pm-r-sm);
+  color: var(--pm-muted);
+}
+.sb-month__nav:hover {
+  background: var(--pm-neutral-bg);
+  color: var(--pm-ink);
+}
+.sb-month__today {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--pm-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 칠할 근무 고르기 */
+.sb-tools {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pm-s3);
+  padding: var(--pm-s3) var(--pm-s5) 0;
+}
+.sb-brush {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.sb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--pm-line);
+  border-radius: 999px;
+  background: var(--pm-surface);
+  color: var(--pm-ink-2);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sb-chip:hover {
+  background: var(--pm-neutral-bg);
+}
+.sb-chip small {
+  font-size: 11px;
+  color: var(--pm-muted);
+}
+.sb-chip__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--sk);
+}
+.sb-chip.is-on {
+  border-color: var(--sk, var(--pm-navy));
+  background: var(--sk-bg, var(--pm-neutral-bg));
+  color: var(--pm-ink);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--sk, var(--pm-navy));
+}
+.sb-chip--tool.is-on {
+  border-color: var(--pm-navy);
+  box-shadow: inset 0 0 0 1px var(--pm-navy);
+}
+.sb-hint {
+  margin: 8px 0 0;
+  padding: 0 var(--pm-s5) var(--pm-s3);
+  font-size: var(--pm-fs-cap);
+  color: var(--pm-muted);
+}
+.sb-empty {
+  padding: var(--pm-s5);
+  color: var(--pm-muted);
+}
+
+/* 표 */
+.sb-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+.sb-table th,
+.sb-table td {
+  border-bottom: 1px solid var(--pm-line);
+}
+.sb-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 6px;
+  background: var(--pm-surface);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+.sb-person strong {
+  display: block;
+  font-size: 13px;
+  color: var(--pm-ink);
+}
+.sb-person small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--pm-muted);
+}
+.sb-date {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 64px;
+  min-width: 64px;
+  padding: 0 10px !important;
+  background: var(--pm-surface);
+  text-align: left !important;
+  white-space: nowrap;
+  box-shadow: inset -1px 0 0 var(--pm-line);
+}
+thead .sb-date {
+  z-index: 3;
+}
+.sb-date small {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--pm-muted);
+}
+tbody .sb-date {
+  font-weight: 600;
+  color: var(--pm-ink);
+}
+.sb-table tr.is-sat .sb-date small {
+  color: oklch(52% 0.13 255);
+}
+.sb-table tr.is-sun .sb-date small {
+  color: var(--pm-bad);
+}
+.sb-table tr.is-sat td,
+.sb-table tr.is-sun td,
+.sb-table tr.is-sat .sb-date,
+.sb-table tr.is-sun .sb-date {
+  background: oklch(98.4% 0.003 260);
+}
+.sb-table tr.is-today .sb-date {
+  box-shadow:
+    inset 3px 0 0 var(--pm-navy),
+    inset -1px 0 0 var(--pm-line);
+}
+.sb-cell {
+  min-width: 72px;
+  padding: 3px !important;
+}
+.sb-cell.is-out {
+  background: repeating-linear-gradient(135deg in oklch, transparent 0 6px, oklch(0% 0 0 / 0.035) 6px 7px) !important;
+}
+.sb-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  min-height: 34px;
+  padding: 3px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--pm-r-sm);
+  background: transparent;
+  color: var(--pm-ink);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+}
+.sb-slot:hover {
+  border-color: var(--pm-line-strong);
+}
+.sb-slot.has-kind {
+  border-color: var(--pm-line);
+  background: var(--sk-bg);
+  box-shadow: inset 3px 0 0 var(--sk);
+}
+/* 쉬는 날은 면 없이 글자만 — 근무 칸이 눈에 먼저 들어오게 */
+.sb-slot.sk-gray.has-kind {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pm-muted);
+}
+.sb-slot.sk-gray.has-kind .sb-slot__k {
+  font-weight: 500;
+}
+/* 대화 상자 안 두 칸 · 쌓인 칸 — 칸 간격은 grid gap 하나로 */
+.sb-kform .pm-field + .pm-field,
+.sb-pick .pm-field + .pm-field {
+  margin-top: 0;
+}
+.sb-slot__k {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.sb-slot__none {
+  color: var(--pm-faint);
+}
+.sb-slot__note {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--pm-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-slot.is-hot {
+  outline: 2px solid var(--pm-navy);
+  outline-offset: -2px;
+}
+/* 칠하는 중에는 끌어도 화면이 움직이지 않게 (휴대폰) */
+.sb-table.is-painting .sb-slot {
+  touch-action: none;
+  cursor: crosshair;
+}
+.sb-count {
+  min-width: 64px;
+  padding: 0 8px !important;
+  font-size: 12px;
+  text-align: center !important;
+  white-space: nowrap;
+  color: var(--pm-ink-2);
+}
+.sb-count small {
+  color: var(--pm-muted);
+}
+.sb-count.is-gap,
+.sb-gap {
+  color: var(--pm-bad);
+  font-weight: 600;
+}
+.sb-gap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.sb-table tfoot th,
+.sb-table tfoot td {
+  border-bottom: 0;
+  padding-block: 10px !important;
+}
+.sb-total {
+  text-align: center !important;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sb-total small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--pm-muted);
+}
+
+.sb-note {
+  margin: var(--pm-s3) var(--pm-s5) 0;
+  font-size: 13px;
+  color: var(--pm-ink-2);
+}
+.sb-note.is-bad {
+  color: var(--pm-bad);
+}
+.sb-memo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px var(--pm-s3);
+  padding: var(--pm-s4) var(--pm-s5) var(--pm-s5);
+  border-top: 1px solid var(--pm-line);
+}
+.sb-memo label {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pm-ink);
+}
+.sb-memo textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+/* 칸 고르기 · 근무 종류 대화 상자 */
+.sb-pick,
+.sb-kform {
+  display: grid;
+  gap: var(--pm-s4);
+}
+.sb-pick__kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+}
+.sb-kindbtn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1px solid var(--pm-line);
+  border-radius: var(--pm-r-md);
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sb-kindbtn:hover {
+  background: var(--sk-bg);
+}
+.sb-kindbtn__k {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--sk-bg);
+  box-shadow: inset 3px 0 0 var(--sk);
+  font-size: 12px;
+  font-weight: 700;
+}
+.sb-kindbtn__name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.sb-kindbtn small {
+  font-size: 11px;
+  color: var(--pm-muted);
+}
+.sb-kindbtn.is-on {
+  border-color: var(--sk);
+  background: var(--sk-bg);
+  box-shadow: inset 0 0 0 1px var(--sk);
+}
+.sb-kform__two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--pm-s3);
+}
+.sb-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sb-color {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--pm-line);
+  border-radius: 10px;
+  background: var(--sk-bg);
+  box-shadow: inset 0 -10px 0 var(--sk);
+  cursor: pointer;
+}
+.sb-color.is-on {
+  outline: 2px solid var(--pm-navy);
+  outline-offset: 2px;
+}
+.sb-kform__preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--pm-muted);
+}
+.sb-kform__preview .sb-slot {
+  width: 72px;
+  cursor: default;
+}
+.sb-klist {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sb-klist li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--pm-line);
+}
+.sb-klist .sb-slot {
+  cursor: default;
+}
+.sb-klist__name strong {
+  display: block;
+  font-size: 14px;
+  color: var(--pm-ink);
+}
+.sb-klist__name small {
+  font-size: 12px;
+  color: var(--pm-muted);
+}
+.sb-templates {
+  margin-top: var(--pm-s4);
+}
+.sb-templates p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--pm-muted);
+}
+.sb-templates > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .sb-tools {
+    flex-direction: column;
+    padding-inline: var(--pm-s4);
+  }
+  .sb-brush {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    /* 옆으로 넘기는 줄 — 양 끝을 서서히 흐리게 (규칙 6) */
+    mask-image: linear-gradient(
+      to right in oklch,
+      transparent,
+      var(--pm-mask) 12px,
+      var(--pm-mask) calc(100% - 24px),
+      transparent
+    );
+  }
+  .sb-hint,
+  .sb-note {
+    padding-inline: var(--pm-s4);
+    margin-inline: 0;
+  }
+  .sb-memo {
+    padding-inline: var(--pm-s4);
+  }
+  .sb-cell {
+    min-width: 60px;
+  }
+  .sb-klist li {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .sb-klist li > :nth-child(n + 3) {
+    grid-row: 2;
+  }
+  .sb-kform__two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

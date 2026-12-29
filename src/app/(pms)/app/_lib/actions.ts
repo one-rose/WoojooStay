@@ -13,6 +13,9 @@ import type {
   FloorPlanReading,
   GuestReview,
   ManualReviewInput,
+  ScheduleCellInput,
+  ScheduleKind,
+  ScheduleKindInput,
   OpsActions,
   PortfolioPeople,
   RoomLog,
@@ -31,6 +34,8 @@ import {
   findDemoProperty,
   isLiveApi,
   fromReplySettings,
+  fromScheduleKind,
+  toScheduleKind,
   pmsApi,
   toApiChannel,
   toApiRoomStatus,
@@ -470,6 +475,50 @@ export async function editAttendanceAction(input: Parameters<StaffActions["editA
 
 export async function setShiftAction(staffId: string, date: string, shift: "day" | "night" | "off") {
   return act((api, pid) => api.setShift(pid, { employeeId: staffId, workDate: date, shiftType: upper(shift) }));
+}
+
+/* ── 근무표 (근무 종류 · 월간) ── */
+
+export async function scheduleCellsAction(items: readonly ScheduleCellInput[]) {
+  return act((api, pid) =>
+    api.setScheduleCells(
+      pid,
+      items.map((i) => ({
+        employeeId: i.staffId,
+        workDate: i.date,
+        kindId: i.kindId,
+        ...(i.note !== undefined ? { note: i.note } : {}),
+      })),
+    ),
+  );
+}
+
+export async function saveScheduleKindAction(
+  id: string | null,
+  input: ScheduleKindInput,
+): Promise<ActionResult<ScheduleKind>> {
+  const { api, propertyId } = await authed();
+  try {
+    const body = fromScheduleKind(input);
+    const k = id ? await api.updateShiftKind(propertyId, id, body) : await api.createShiftKind(propertyId, body);
+    return { ok: true, data: toScheduleKind(k) };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function removeScheduleKindAction(id: string): Promise<ActionResult<{ archived: boolean }>> {
+  const { api, propertyId } = await authed();
+  try {
+    const r = await api.removeShiftKind(propertyId, id);
+    return { ok: true, data: { archived: r.archived } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function scheduleMemoAction(month: string, body: string) {
+  return act((api, pid) => api.setScheduleMemo(pid, month, body));
 }
 
 export async function payrollAction(month: string, step: "confirm" | "send" | "reopen") {

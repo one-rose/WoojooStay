@@ -191,6 +191,37 @@ export interface ApiReview {
   manual?: boolean;
 }
 
+export interface ApiShiftKind {
+  id: string;
+  name: string;
+  short: string;
+  color: string;
+  category: "WORK" | "TRAINING" | "OFF";
+  startTime: string | null;
+  endTime: string | null;
+  hours: number | null;
+  sortOrder: number;
+  archived: boolean;
+}
+
+export interface ApiScheduleMonth {
+  month: string;
+  dates: string[];
+  kinds: ApiShiftKind[];
+  members: { id: string; name: string; jobRole: "MANAGER" | "FRONT" | "NIGHT" | "HOUSEKEEPING"; from: string; until: string | null }[];
+  cells: Record<string, Record<string, { kindId: string | null; note: string | null }>>;
+  memo: string;
+}
+
+export interface ApiShiftKindInput {
+  name: string;
+  short: string;
+  color: string;
+  category: "WORK" | "TRAINING" | "OFF";
+  startTime?: string;
+  endTime?: string;
+}
+
 export interface ApiBookingImport {
   channel: ApiChannel;
   channelName: string;
@@ -963,6 +994,28 @@ export class PmsApiClient {
     body: { employeeId: string; workDate: string; clockIn: string; clockOut?: string; memo?: string },
   ) {
     return this.call<unknown>("PUT", `/properties/${propertyId}/staff/attendance`, body);
+  }
+  schedule(propertyId: string, month?: string) {
+    const q = month ? `?month=${month}` : "";
+    return this.call<ApiScheduleMonth>("GET", `/properties/${propertyId}/staff/schedule${q}`);
+  }
+  setScheduleCells(
+    propertyId: string,
+    items: { employeeId: string; workDate: string; kindId: string | null; note?: string | null }[],
+  ) {
+    return this.call<{ saved: number }>("PUT", `/properties/${propertyId}/staff/schedule/cells`, { items });
+  }
+  createShiftKind(propertyId: string, body: ApiShiftKindInput) {
+    return this.call<ApiShiftKind>("POST", `/properties/${propertyId}/staff/shift-kinds`, body);
+  }
+  updateShiftKind(propertyId: string, kindId: string, body: ApiShiftKindInput) {
+    return this.call<ApiShiftKind>("PUT", `/properties/${propertyId}/staff/shift-kinds/${kindId}`, body);
+  }
+  removeShiftKind(propertyId: string, kindId: string) {
+    return this.call<{ ok: true; archived: boolean }>("DELETE", `/properties/${propertyId}/staff/shift-kinds/${kindId}`);
+  }
+  setScheduleMemo(propertyId: string, month: string, body: string) {
+    return this.call<{ memo: string }>("PUT", `/properties/${propertyId}/staff/schedule/${month}/memo`, { body });
   }
   setShift(propertyId: string, body: { employeeId: string; workDate: string; shiftType: ApiShift }) {
     return this.call<unknown>("PUT", `/properties/${propertyId}/staff/shifts`, body);

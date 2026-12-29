@@ -94,7 +94,10 @@ export class StaffService {
       this.prisma.workShift.findMany({
         where: { employeeId: { in: ids }, workDate: { gte: dateOnly(weekDates[0]), lte: dateOnly(weekDates[6]) } },
       }),
-      this.prisma.workShift.findMany({ where: { employeeId: { in: ids }, workDate: dateOnly(date) } }),
+      this.prisma.workShift.findMany({
+        where: { employeeId: { in: ids }, workDate: dateOnly(date) },
+        include: { kind: { select: { startTime: true } } },
+      }),
       this.prisma.payroll.findMany({ where: { employeeId: { in: ids }, month: monthStart(month) } }),
       this.missingClockOuts(propertyId),
       this.prisma.clockRequest.findMany({
@@ -108,7 +111,13 @@ export class StaffService {
     const isToday = date === today;
     const stale = openSince();
     const hour = kstHour();
-    const todayShift = (id: string) => todayShifts.find((s) => s.employeeId === id)?.shiftType;
+    const todayRow = (id: string) => todayShifts.find((s) => s.employeeId === id);
+    const todayShift = (id: string) => todayRow(id)?.shiftType;
+    /** 업장이 정한 근무 시작 시각 (없으면 낮 9시 · 밤 22시) */
+    const startHour = (id: string, t: 'DAY' | 'NIGHT') => {
+      const st = todayRow(id)?.kind?.startTime;
+      return st ? Number(st.slice(0, 2)) : SHIFT_START_HOUR[t];
+    };
 
     return {
       date,
@@ -137,7 +146,7 @@ export class StaffService {
         let status: 'working' | 'done' | 'missing-out' | 'late' | 'scheduled' | 'off';
         if (a) status = a.clockOutAt ? 'done' : isToday && a.clockInAt > stale ? 'working' : 'missing-out';
         else if (shift === 'DAY' || shift === 'NIGHT')
-          status = !isToday || hour >= SHIFT_START_HOUR[shift] ? 'late' : 'scheduled';
+          status = !isToday || hour >= startHour(m.id, shift) ? 'late' : 'scheduled';
         else status = 'off';
         return {
           employeeId: m.id,
@@ -791,7 +800,8 @@ export class StaffService {
     return this.prisma.workShift.upsert({
       where: { employeeId_workDate: { employeeId, workDate: dateOnly(workDate) } },
       create: { employeeId, workDate: dateOnly(workDate), shiftType },
-      update: { shiftType },
+      // 예전 방식(낮·밤·휴무)으로 바꾸면 근무 종류는 비우고 같은 구분의 기본 종류로 보인다
+      update: { shiftType, kindId: null },
     });
   }
 

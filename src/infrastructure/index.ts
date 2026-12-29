@@ -66,6 +66,8 @@ export {
 } from "./pms/api/client";
 export {
   fromReplySettings,
+  fromScheduleKind,
+  toScheduleKind,
   toAdminData,
   toApiChannel,
   toApiRoomStatus,

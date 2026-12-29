@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsEnum,
   IsIn,
   IsInt,
@@ -14,8 +16,10 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
-import { JobRole, PayType, ShiftType } from '../generated/prisma/enums.js';
+import { JobRole, PayType, ShiftCategory, ShiftType } from '../generated/prisma/enums.js';
+import { MAX_BULK_CELLS, SHIFT_COLORS } from './schedule.service.js';
 import { KOREAN_MOBILE, normalizePhone } from '../common/utils/phone.js';
 import { IsCalendarDate, IsMonth } from '../common/validation/date-fields.js';
 
@@ -164,6 +168,56 @@ export class ShiftDto {
   @ApiProperty() @IsUUID() employeeId: string;
   @ApiProperty() @IsCalendarDate() workDate: string;
   @ApiProperty({ enum: ShiftType }) @IsEnum(ShiftType) shiftType: ShiftType;
+}
+
+export class ShiftKindDto {
+  @ApiProperty({ example: '24시간' }) @IsString() @MaxLength(20) name: string;
+  @ApiProperty({ example: '24h', description: '표 칸에 보일 글자 (4자까지)' }) @IsString() @MaxLength(4) short: string;
+  @ApiProperty({ enum: SHIFT_COLORS }) @IsIn(SHIFT_COLORS) color: string;
+  @ApiProperty({ enum: ShiftCategory }) @IsEnum(ShiftCategory) category: ShiftCategory;
+  @ApiPropertyOptional({ example: '10:00' })
+  @IsOptional()
+  @Matches(TIME, { message: '시간은 HH:mm 형식이에요.' })
+  startTime?: string;
+  @ApiPropertyOptional({ example: '10:00', description: '시작과 같으면 24시간, 이르면 다음 날까지' })
+  @IsOptional()
+  @Matches(TIME, { message: '시간은 HH:mm 형식이에요.' })
+  endTime?: string;
+}
+
+export class ShiftKindOrderDto {
+  @ApiProperty({ type: [String] }) @IsArray() @ArrayMaxSize(50) @IsUUID('all', { each: true }) ids: string[];
+}
+
+export class ScheduleCellDto {
+  @ApiProperty() @IsUUID() employeeId: string;
+  @ApiProperty() @IsCalendarDate() workDate: string;
+  @ApiProperty({ nullable: true, description: 'null 이면 칸을 비운다 (미정)' })
+  @IsOptional()
+  @IsUUID()
+  kindId: string | null;
+  @ApiPropertyOptional({ description: '칸 메모 (40자) — 동행하는 신입 이름 등. 보내지 않으면 그대로' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  note?: string | null;
+}
+
+export class ScheduleCellsDto {
+  @ApiProperty({ type: [ScheduleCellDto] })
+  @IsArray()
+  @ArrayMaxSize(MAX_BULK_CELLS)
+  @ValidateNested({ each: true })
+  @Type(() => ScheduleCellDto)
+  items: ScheduleCellDto[];
+}
+
+export class ScheduleQuery {
+  @ApiPropertyOptional({ example: '2026-12' }) @IsOptional() @IsMonth() month?: string;
+}
+
+export class ScheduleMemoDto {
+  @ApiProperty() @IsString() @MaxLength(2000) body: string;
 }
 
 export class StaffQuery {

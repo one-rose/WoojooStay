@@ -13,6 +13,7 @@ import type {
   SettingsData,
   StaffData,
   StaffMonthAttendance,
+  ScheduleMonthData,
 } from "@/core";
 import { StaticPmsRepository } from "../static-pms.repository";
 import type { PmsApiClient } from "./client";
@@ -28,6 +29,7 @@ import {
   toSettings,
   toStaff,
   toStaffMonth,
+  toSchedule,
 } from "./mappers";
 
 /**
@@ -77,6 +79,10 @@ export class ApiPmsRepository extends StaticPmsRepository implements PmsReposito
   override async getClockQr(): Promise<ClockQrData> {
     const q = await this.api.clockQr(this.propertyId);
     return { propertyName: q.propertyName, payload: q.payload, keyVersion: q.keyVersion };
+  }
+
+  override async getSchedule(month?: string): Promise<ScheduleMonthData> {
+    return toSchedule(await this.api.schedule(this.propertyId, month));
   }
 
   override async getStaffMonth(staffId: string, month: string): Promise<StaffMonthAttendance> {

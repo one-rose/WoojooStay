@@ -11,6 +11,8 @@ import type {
   ContractStatus,
   MissingClockOut,
   PayrollRow,
+  ScheduleActions,
+  ScheduleMonthData,
   ShiftKind,
   StaffActions,
   StaffData,
@@ -34,6 +36,7 @@ import {
   Tabs,
   type BadgeTone,
 } from "../../components";
+import { ScheduleBoard } from "./ScheduleBoard";
 import "./staff.css";
 
 type Tab = "members" | "attendance" | "schedule" | "payroll";
@@ -119,6 +122,9 @@ interface StaffScreenProps {
   attendance?: { date: string; rows: readonly AttendanceRow[] };
   /** 근태 '이번 달 기록' 불러오기 — 체험 모드도 예시로 */
   loadMonth?: (staffId: string, month: string) => Promise<ActionResult<StaffMonthAttendance>>;
+  /** 한 달 근무표 (근무 종류 · 날짜 × 직원) — 있으면 주간 교대표 대신 */
+  schedule?: ScheduleMonthData;
+  scheduleActions?: ScheduleActions;
 }
 
 /** 알바관리 (F5-01 ~ F5-04 · F5-06). actions 가 없으면 예시 화면 */
@@ -130,6 +136,8 @@ export function StaffScreen({
   role = "owner",
   attendance,
   loadMonth,
+  schedule,
+  scheduleActions,
 }: StaffScreenProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -139,7 +147,7 @@ export function StaffScreen({
   const [tab, setTab] = useState<Tab>(() =>
     owner && search.get("payMonth")
       ? "payroll"
-      : search.get("week")
+      : search.get("week") || search.get("smonth") || search.get("tab") === "schedule"
         ? "schedule"
         : search.get("day") || search.get("tab") === "attendance"
           ? "attendance"
@@ -195,6 +203,15 @@ export function StaffScreen({
   // 교대표 주 이동 (?week=) — 이번 주가 아니면 "이번 주로"
   const weekStart = data.week.dates[0];
   const thisWeek = data.week.dates.includes(data.date);
+  // 근무표 달 이동 (?smonth=)
+  const scheduleHref = (m: string | null) => {
+    const q = new URLSearchParams(search.toString());
+    q.delete("week");
+    if (m && m !== data.date.slice(0, 7)) q.set("smonth", m);
+    else q.delete("smonth");
+    q.set("tab", "schedule");
+    return `${pathname}?${q.toString()}`;
+  };
   const weekHref = (monday: string | null) => {
     const q = new URLSearchParams(search.toString());
     if (monday) q.set("week", monday);
@@ -642,7 +659,11 @@ export function StaffScreen({
         </>
       )}
 
-      {tab === "schedule" && (
+      {tab === "schedule" && schedule && (
+        <ScheduleBoard data={schedule} today={data.date} actions={scheduleActions} monthHref={scheduleHref} />
+      )}
+
+      {tab === "schedule" && !schedule && (
         <Card
           title={thisWeek ? "이번 주 교대표" : "교대표"}
           meta={

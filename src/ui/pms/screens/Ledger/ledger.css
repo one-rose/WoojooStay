@@ -406,6 +406,9 @@
 }
 
 /* 예약 엑셀 올리기 */
+.lg-import .pm-field + .pm-field {
+  margin-top: 0;
+}
 .lg-import {
   display: grid;
   gap: var(--pm-s3);

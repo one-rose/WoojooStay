@@ -264,6 +264,9 @@ model Property {
   pilotSurvey    PilotSurvey?
   clockRequests  ClockRequest[]
 
+  shiftKinds    ShiftKind[]
+  scheduleMemos ScheduleMemo[]
+
   @@index([pilotGroup])
   @@map("wj_property")
 }
@@ -882,12 +885,67 @@ model WorkShift {
   id         String    @id @default(uuid()) @db.Uuid
   employeeId String    @map("employee_id") @db.Uuid
   workDate   DateTime  @map("work_date") @db.Date
+  /// 앱·출근 확인이 쓰는 큰 구분 (근무 종류의 시작 시각·구분으로 정한다)
   shiftType  ShiftType @map("shift_type")
+  /// 업장이 정한 근무 종류 (24시간 · 주간 · 교육 …) — 예전 칸은 비어 있다
+  kindId     String?   @map("shift_kind_id") @db.Uuid
+  /// 칸 메모 — 동행하는 신입 이름, '혼자 첫 근무' 같은 것
+  note       String?   @map("shift_note")
 
-  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee Employee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  kind     ShiftKind? @relation(fields: [kindId], references: [id], onDelete: SetNull)
 
   @@unique([employeeId, workDate])
+  @@index([kindId])
   @@map("wj_work_shift")
+}
+
+/// 근무 종류의 큰 구분 — 근무 · 교육(근무로 셈) · 쉬는 날
+enum ShiftCategory {
+  WORK
+  TRAINING
+  OFF
+
+  @@map("wj_shift_category")
+}
+
+/// 업장마다 정하는 근무 종류 (24시간 10:00~10:00, 주간 10:00~19:00, 교육, 휴무 …)
+model ShiftKind {
+  id         String        @id @default(uuid()) @db.Uuid
+  propertyId String        @map("property_id") @db.Uuid
+  name       String        @map("kind_name")
+  /// 표 칸에 보일 짧은 글자 (2~4자)
+  short      String        @map("short_label")
+  /// 색 이름 (화면 팔레트 — navy · blue · teal · green · amber · orange · rose · violet · gray)
+  color      String        @map("color_key")
+  category   ShiftCategory @map("shift_category")
+  /// "HH:mm" — 쉬는 날은 비운다. 끝이 시작보다 이르면 다음 날 (24시간은 같게)
+  startTime  String?       @map("start_time")
+  endTime    String?       @map("end_time")
+  sortOrder  Int           @default(0) @map("sort_order")
+  /// 지운 종류 — 이미 쓴 칸은 그대로 보이고 새로 고를 수는 없다
+  archivedAt DateTime?     @map("archived_at") @db.Timestamptz
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  property Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  shifts   WorkShift[]
+
+  @@index([propertyId])
+  @@map("wj_shift_kind")
+}
+
+/// 근무표 달마다 특이사항 (엑셀 아래 칸)
+model ScheduleMemo {
+  propertyId String   @map("property_id") @db.Uuid
+  /// 그 달 1일
+  month      DateTime @map("memo_month") @db.Date
+  body       String   @map("memo_body")
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@id([propertyId, month])
+  @@map("wj_schedule_memo")
 }
 
 enum PayrollStatus {

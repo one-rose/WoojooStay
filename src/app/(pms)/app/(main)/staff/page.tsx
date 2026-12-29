@@ -8,6 +8,10 @@ import {
   decideClockRequestAction,
   editAttendanceAction,
   payrollAction,
+  removeScheduleKindAction,
+  saveScheduleKindAction,
+  scheduleCellsAction,
+  scheduleMemoAction,
   sendContractAction,
   setShiftAction,
   staffMonthAction,
@@ -26,6 +30,13 @@ const liveActions = {
   payroll: payrollAction,
   updateEmployee: updateEmployeeAction,
   decideClockRequest: decideClockRequestAction,
+};
+
+const scheduleActions = {
+  setCells: scheduleCellsAction,
+  saveKind: saveScheduleKindAction,
+  removeKind: removeScheduleKindAction,
+  setMemo: scheduleMemoAction,
 };
 
 export default function StaffPage({ searchParams }: PageProps<"/app/staff">) {
@@ -47,11 +58,20 @@ const monthEnd = (m: string) => {
 };
 
 async function Staff({ searchParams }: { searchParams: PageProps<"/app/staff">["searchParams"] }) {
-  const { payMonth, week, day } = await searchParams;
+  const { payMonth, week, day, smonth } = await searchParams;
   const repo = await getRepository();
   // 교대표 주 이동 — ?week=YYYY-MM-DD (그 날이 속한 주, 월요일 시작)
   const weekOf = typeof week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(week) ? week : undefined;
-  const [data, switcher] = await Promise.all([repo.getStaff(undefined, weekOf), loadPropertySwitcher()]);
+  // 근무표 달 — ?smonth=YYYY-MM
+  const scheduleMonth = typeof smonth === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(smonth) ? smonth : undefined;
+  const [data, switcher, schedule] = await Promise.all([
+    repo.getStaff(undefined, weekOf),
+    loadPropertySwitcher(),
+    repo.getSchedule(scheduleMonth).catch((e: unknown) => {
+      unstable_rethrow(e);
+      return undefined;
+    }),
+  ]);
   // 근태 지난 날짜 — ?day=YYYY-MM-DD (오늘 전만, 그 날 기준으로 다시 부른다)
   const dayOf = typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && day < data.date ? day : undefined;
   const past = dayOf
@@ -71,6 +91,8 @@ async function Staff({ searchParams }: { searchParams: PageProps<"/app/staff">["
         attendance={attendance}
         actions={isLiveApi ? liveActions : undefined}
         loadMonth={staffMonthAction}
+        schedule={schedule}
+        scheduleActions={isLiveApi ? scheduleActions : undefined}
       />
     );
   // 급여는 기본으로 지난달 (이번 달은 아직 진행 중) — 최근 6개월에서 고른다
@@ -93,6 +115,8 @@ async function Staff({ searchParams }: { searchParams: PageProps<"/app/staff">["
       attendance={attendance}
       actions={isLiveApi ? liveActions : undefined}
       loadMonth={staffMonthAction}
+      schedule={schedule}
+      scheduleActions={isLiveApi ? scheduleActions : undefined}
     />
   );
 }

@@ -813,3 +813,7 @@
     height: 18px;
   }
 }
+/* 주소 · 객실 수 나란히 — 오른쪽 칸이 아래로 밀리지 않게 */
+.ob-row > .ax-field + .ax-field {
+  margin-top: 0;
+}

@@ -5,6 +5,7 @@ import type {
   LedgerData,
   OpsData,
   ReplySettings,
+  ScheduleMonthData,
   SettingsData,
   StaffData,
   StaffMonthAttendance,
@@ -25,6 +26,8 @@ export interface PmsRepository {
   getLedger(month?: string): Promise<LedgerData>;
   /** date: 이 날짜 기준 (급여는 그 달) — 없으면 오늘 · week: 교대표를 볼 주(그 날이 속한 월요일 시작 주) */
   getStaff(date?: string, week?: string): Promise<StaffData>;
+  /** 한 달 근무표 (month: "YYYY-MM", 없으면 이번 달) */
+  getSchedule(month?: string): Promise<ScheduleMonthData>;
   /** 직원 한 명의 한 달 출퇴근 (month: "YYYY-MM") — 근태 '이번 달 기록' */
   getStaffMonth(staffId: string, month: string): Promise<StaffMonthAttendance>;
   /** month: "YYYY-MM" (없으면 이번 달) */

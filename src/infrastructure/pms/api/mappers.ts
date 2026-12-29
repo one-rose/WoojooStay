@@ -32,8 +32,16 @@ import type {
   ReplySettings,
   ReviewPhotoId,
   ShiftKind,
+  ScheduleColor,
+  ScheduleKind,
+  ScheduleKindInput,
+  ScheduleMonthData,
 } from "@/core";
+import { SCHEDULE_COLORS } from "@/core";
 import type {
+  ApiScheduleMonth,
+  ApiShiftKind,
+  ApiShiftKindInput,
   ApiPortfolio,
   ApiPortfolioPeople,
   ApiPortfolioReport,
@@ -691,5 +699,44 @@ export function toPortfolio(d: ApiPortfolio): PortfolioData {
         link: a.link,
       })),
     })),
+  };
+}
+
+/* ── 근무표 ── */
+const CATEGORY = { WORK: "work", TRAINING: "training", OFF: "off" } as const;
+
+export function toScheduleKind(k: ApiShiftKind): ScheduleKind {
+  return {
+    id: k.id,
+    name: k.name,
+    short: k.short,
+    color: (SCHEDULE_COLORS as readonly string[]).includes(k.color) ? (k.color as ScheduleColor) : "gray",
+    category: CATEGORY[k.category],
+    startTime: k.startTime,
+    endTime: k.endTime,
+    hours: k.hours,
+    archived: k.archived,
+  };
+}
+
+export function toSchedule(d: ApiScheduleMonth): ScheduleMonthData {
+  return {
+    month: d.month,
+    dates: d.dates,
+    kinds: d.kinds.map(toScheduleKind),
+    members: d.members.map((m) => ({ id: m.id, name: m.name, role: JOB[m.jobRole], from: m.from, until: m.until })),
+    cells: d.cells,
+    memo: d.memo,
+  };
+}
+
+export function fromScheduleKind(k: ScheduleKindInput): ApiShiftKindInput {
+  const off = k.category === "off";
+  return {
+    name: k.name,
+    short: k.short,
+    color: k.color,
+    category: k.category.toUpperCase() as ApiShiftKindInput["category"],
+    ...(off ? {} : { startTime: k.startTime ?? undefined, endTime: k.endTime ?? undefined }),
   };
 }
