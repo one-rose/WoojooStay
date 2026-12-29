@@ -28,16 +28,6 @@
   /* 숫자 크기를 칸 너비에 맞추려고 (금액이 "₩28,280…" 처럼 잘리지 않게) */
   container-type: inline-size;
 }
-.pm-stat--icon {
-  padding-right: 76px;
-}
-.pm-stat__icon {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  width: 48px;
-  height: 48px;
-}
 .pm-stat--link {
   transition: background-color 0.15s;
 }
@@ -62,14 +52,43 @@
   border-right: 2px solid var(--pm-faint);
   transform: rotate(45deg);
 }
-.pm-stat--link.pm-stat--icon::after {
-  top: auto;
-  bottom: 22px;
-}
 .pm-stat__label {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--pm-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pm-ink-2);
+}
+/* 라벨 앞 작은 선 아이콘 — 옅은 색 네모 (같은 밝기, 규칙 3) */
+.pm-stat__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.pm-stat__icon.is-orange {
+  background: oklch(95.5% 0.03 50);
+  color: oklch(58% 0.17 45);
+}
+.pm-stat__icon.is-blue {
+  background: oklch(95.5% 0.025 255);
+  color: oklch(55% 0.15 255);
+}
+.pm-stat__icon.is-green {
+  background: oklch(95.5% 0.03 160);
+  color: oklch(55% 0.12 160);
+}
+.pm-stat__icon.is-violet {
+  background: oklch(95.5% 0.025 295);
+  color: oklch(52% 0.15 295);
+}
+.pm-stat__icon.is-teal {
+  background: oklch(95.5% 0.025 200);
+  color: oklch(55% 0.1 200);
 }
 .pm-stat__value {
   /* 칸이 좁으면 글자를 줄인다 — cqi 는 여백을 뺀 안쪽 너비. "₩28,280,000"(굵은 글자 약 6.45em)이 들어가게. 잘림(…)은 마지막 수단 */
@@ -81,10 +100,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.pm-stat--icon .pm-stat__value {
-  /* 그림 칸 옆은 더 좁다 — "₩127,555,000" 이 PC 4칸에서 "₩127,555,…" 로 잘리던 것 */
-  font-size: clamp(17px, calc(100cqi / 7.4), var(--pm-fs-kpi));
 }
 .pm-stat__value--text {
   font-size: var(--pm-fs-kpi-text);
@@ -105,18 +120,32 @@
 .pm-stat__foot {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 10px;
-  font-size: 14px;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+  font-size: 13px;
   color: var(--pm-muted);
 }
+.pm-stat__deltarow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* 증감 — 옅은 면 알약 (▲ 초록 · ▼ 빨강) */
 .pm-stat__delta {
-  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--pm-r-pill);
+  background: var(--pm-neutral-bg);
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--pm-ink-2);
 }
 .pm-stat__delta.is-good {
+  background: var(--pm-ok-bg);
   color: var(--pm-ok);
 }
 .pm-stat__delta.is-bad {
+  background: var(--pm-bad-bg);
   color: var(--pm-bad);
 }
 /* 4칸 띠는 좁은 본문에서 2칸씩 두 줄 */
@@ -137,18 +166,14 @@
   .pm-stat {
     padding: 14px 14px 14px;
   }
-  .pm-stat--icon {
-    padding-right: 14px;
-  }
   /* 꺾쇠(오른쪽 아래)와 보조 글자가 겹치지 않게 — "₩445,080,000>" */
   .pm-stat--link .pm-stat__foot {
     padding-right: 14px;
   }
   .pm-stat__icon {
-    position: static;
-    width: 36px;
-    height: 36px;
-    margin-bottom: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
   }
   .pm-stat__label {
     font-size: 13px;

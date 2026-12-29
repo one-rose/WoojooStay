@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { changeRate, type ChannelConnection, type DashboardData, type GuestReview } from "@/core";
 import { daysBetween, formatLongDate, formatNumber, formatShortDate, formatWon, josa } from "@/shared";
-import { Badge, Card, ChannelChip, Icon, NextPayout, PageHead, PmButton, Stars, Stat, StatRow } from "../../components";
+import { Badge, Card, ChannelChip, Icon, PageHead, PmButton, Stars, Stat, StatRow } from "../../components";
 import "./dashboard.css";
 
 interface DashboardScreenProps {
@@ -87,6 +87,17 @@ function nextPayout(data: DashboardData, names: Record<string, string>) {
   return { date: first.date, amount, note: same.length > 1 ? `${firstName} 외 ${same.length - 1}곳` : firstName };
 }
 
+/** 310만 원 · 1억 2,000만 원 — 입금은 만 원 단위로 */
+function formatPayout(won: number) {
+  const man = Math.round(won / 10_000);
+  if (man >= 10_000) return `${Math.floor(man / 10_000)}억 ${formatNumber(man % 10_000)}만 원`;
+  return `${formatNumber(man)}만 원`;
+}
+const dayWord = (today: string, d: string) => {
+  const n = daysBetween(today, d);
+  return n === 0 ? "오늘" : n === 1 ? "내일" : `${n}일 뒤`;
+};
+
 export function DashboardScreen({ data, pendingReviews, hasReplied = true }: DashboardScreenProps) {
   const names = Object.fromEntries(data.channels.map((c) => [c.channel, c.name]));
   const rate = changeRate(data.todaySales.amount, data.todaySales.yesterday);
@@ -122,12 +133,8 @@ export function DashboardScreen({ data, pendingReviews, hasReplied = true }: Das
   return (
     <div className="dash">
       <PageHead
-        title={formatLongDate(data.date)}
-        desc={
-          data.channels.length
-            ? `연동된 채널 ${data.channels.length}곳의 예약·리뷰·정산을 모아 보여드려요.`
-            : "채널을 연결하면 예약·리뷰·정산을 여기에 모아 보여드려요."
-        }
+        title="오늘 현황"
+        desc={`${formatLongDate(data.date)}, 연동 채널 ${data.channels.length}곳의 예약·리뷰·정산이에요.`}
         actions={
           <>
             <PmButton icon="link" href="/app/settings/channels">
@@ -153,13 +160,11 @@ export function DashboardScreen({ data, pendingReviews, hasReplied = true }: Das
         </div>
       )}
 
-      {payout && <NextPayout today={data.date} date={payout.date} amount={payout.amount} note={payout.note} />}
-
       {!hasReplied && (
         <StartChecklist channels={data.channels.length} replied={hasReplied} unanswered={data.unanswered.total} />
       )}
 
-      <StatRow cols={3} label="오늘 요약">
+      <StatRow cols={4} label="오늘 요약">
         <Stat
           icon="money_bag"
           label="오늘 입실 매출"
@@ -182,6 +187,17 @@ export function DashboardScreen({ data, pendingReviews, hasReplied = true }: Das
           prefix="₩"
           value={formatNumber(data.settlementWeek.amount)}
           foot={`${data.settlementWeek.count}개 채널`}
+        />
+        <Stat
+          icon="calendar"
+          label="다음 입금"
+          value={payout ? formatPayout(payout.amount) : "-"}
+          foot={
+            payout
+              ? `${formatShortDate(payout.date)} ${dayWord(data.date, payout.date)}, ${payout.note}`
+              : "7일 안 없음"
+          }
+          href="/app/ledger"
         />
       </StatRow>
 

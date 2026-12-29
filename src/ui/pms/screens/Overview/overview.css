@@ -373,7 +373,7 @@
 .ov-todo__row {
   position: relative;
   display: grid;
-  grid-template-columns: 32px 72px minmax(140px, 200px) minmax(0, 1fr) auto 28px;
+  grid-template-columns: 72px minmax(140px, 200px) minmax(0, 1fr) auto 28px;
   align-items: center;
   gap: var(--pm-s3);
   min-height: 56px;
@@ -387,10 +387,22 @@
 .ov-todo__row.is-pending {
   opacity: 0.6;
 }
-/* V5: 왼쪽 막대 대신 3D 아이콘 (앱 할 일과 같은 그림) */
-.ov-todo__icon {
-  width: 32px;
-  height: 32px;
+/* 그림 대신 왼쪽 짧은 막대 — 급한 것(빨강) · 주의(호박) */
+.ov-todo__row::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--pm-faint);
+}
+.ov-todo__row.is-bad::before {
+  background: var(--pm-bad);
+}
+.ov-todo__row.is-warn::before {
+  background: var(--pm-warn);
 }
 .ov-todo__kind {
   font-size: 12.5px;
@@ -475,17 +487,13 @@
     padding: 12px var(--pm-s4) 8px;
   }
   .ov-todo__row {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "icon kind act"
-      "icon name act"
-      "icon msg act";
+      "kind act"
+      "name act"
+      "msg act";
     gap: 2px var(--pm-s3);
     padding: 10px var(--pm-s4);
-  }
-  .ov-todo__icon {
-    grid-area: icon;
-    align-self: start;
   }
   .ov-todo__kind {
     grid-area: kind;

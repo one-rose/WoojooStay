@@ -17,7 +17,7 @@ import {
   type SwitchPropertyAction,
 } from "@/core";
 import { cx, formatLongDate, formatNumber, formatWon } from "@/shared";
-import { Badge, Icon, Icon3D, NextPayout, PageHead, PmButton, Stat, StatRow, type BadgeTone } from "../../components";
+import { Badge, Icon, NextPayout, PageHead, PmButton, Stat, StatRow, type BadgeTone } from "../../components";
 import "./overview.css";
 
 interface OverviewScreenProps {
@@ -290,8 +290,8 @@ export function OverviewScreen({ data, switchProperty, period = "today" }: Overv
   return (
     <div className={cx("ov", isPending && "is-switching")}>
       <PageHead
-        title={formatLongDate(data.date)}
-        desc={`업장 ${totals.properties}곳의 현황이에요. 업장을 누르면 그 업장 화면으로 들어가요.`}
+        title="전체 현황"
+        desc={`${formatLongDate(data.date)}, 업장 ${totals.properties}곳이에요. 업장을 누르면 그 업장 화면으로 들어가요.`}
         actions={
           // 업장 추가는 사장님인 업장이 있을 때만 (매니저로만 일하는 사람은 숨김)
           data.properties.some((p) => p.role === "owner") ? (
@@ -381,7 +381,6 @@ export function OverviewScreen({ data, switchProperty, period = "today" }: Overv
               const key = todoKey(p, a);
               return (
                 <li key={key} className={cx("ov-todo__row", `is-${view.tone}`, pendingId === p.id && "is-pending")}>
-                  <Icon3D name={view.icon} size={32} className="ov-todo__icon" />
                   <span className="ov-todo__kind">{view.label}</span>
                   <button type="button" className="ov-todo__name" onClick={() => open(p)}>
                     {p.name}

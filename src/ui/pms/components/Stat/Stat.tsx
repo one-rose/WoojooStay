@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx } from "@/shared";
-import { Icon3D } from "../Icon3D/Icon3D";
+import { Icon, type IconName } from "../Icon/Icon";
 import "./stat.css";
 
 interface StatDelta {
@@ -30,9 +30,25 @@ interface StatProps {
   text?: boolean;
   /** 칸 전체를 버튼으로 (같은 화면 안에서 정렬 · 이동) */
   onClick?: () => void;
-  /** 오른쪽 위 3D 아이콘 (public/pm-icons/<name>.png, 앱과 같은 Fluent Emoji 3D) */
+  /** 왼쪽 위 작은 선 아이콘 (옅은 색 네모 안) — 예전 3D 그림 이름도 받아 같은 뜻의 선 아이콘으로 */
   icon?: string;
 }
+
+/** 예전 3D 그림 이름 → 선 아이콘 + 색 (색은 같은 밝기의 옅은 면) */
+const ICON: Record<string, { name: IconName; tone: "orange" | "blue" | "green" | "violet" | "teal" }> = {
+  money_bag: { name: "ledger", tone: "orange" },
+  chart_increasing: { name: "compare", tone: "orange" },
+  speech_balloon: { name: "review", tone: "blue" },
+  bank: { name: "settle", tone: "green" },
+  credit_card: { name: "settle", tone: "green" },
+  broom: { name: "door", tone: "teal" },
+  person: { name: "staff", tone: "violet" },
+  alarm_clock: { name: "history", tone: "violet" },
+  hourglass_not_done: { name: "history", tone: "violet" },
+  calendar: { name: "calendar", tone: "blue" },
+  spiral_calendar: { name: "calendar", tone: "blue" },
+  check_mark_button: { name: "check", tone: "green" },
+};
 
 function formatRate(rate: number) {
   const abs = Math.abs(rate).toFixed(1);
@@ -41,13 +57,20 @@ function formatRate(rate: number) {
 
 /** 요약 띠의 한 칸 — 작은 라벨 · 큰 숫자 · 보조 한 줄 */
 export function Stat({ label, value, prefix, suffix, delta, foot, href, text, icon, onClick }: StatProps) {
+  const ic = icon ? ICON[icon] : undefined;
   const showDelta = delta && delta.rate !== null;
   const good = showDelta && (delta.good === "down" ? delta.rate! < 0 : delta.rate! > 0);
   const bad = showDelta && (delta.good === "down" ? delta.rate! > 0 : delta.rate! < 0);
   const body = (
     <>
-      {icon && <Icon3D name={icon} className="pm-stat__icon" />}
-      <span className="pm-stat__label">{label}</span>
+      <span className="pm-stat__label">
+        {ic && (
+          <span className={cx("pm-stat__icon", `is-${ic.tone}`)} aria-hidden="true">
+            <Icon name={ic.name} size={16} />
+          </span>
+        )}
+        {label}
+      </span>
       <span className={cx("pm-stat__value", text ? "pm-stat__value--text" : "num")}>
         {prefix && <span className="pm-stat__unit">{prefix}</span>}
         {value}
@@ -56,11 +79,11 @@ export function Stat({ label, value, prefix, suffix, delta, foot, href, text, ic
       {(showDelta || foot) && (
         <span className="pm-stat__foot">
           {showDelta && (
-            <span>
-              {delta.label}{" "}
+            <span className="pm-stat__deltarow">
               <span className={cx("pm-stat__delta num", good && "is-good", bad && "is-bad")}>
                 {formatRate(delta.rate!)}
               </span>
+              {delta.label}
             </span>
           )}
           {foot && <span>{foot}</span>}
@@ -70,26 +93,22 @@ export function Stat({ label, value, prefix, suffix, delta, foot, href, text, ic
   );
   if (href) {
     return (
-      <Link href={href} className={cx("pm-stat pm-stat--link", icon && "pm-stat--icon")}>
+      <Link href={href} className="pm-stat pm-stat--link">
         {body}
       </Link>
     );
   }
   if (onClick) {
     return (
-      <button
-        type="button"
-        onClick={onClick}
-        className={cx("pm-stat pm-stat--link pm-stat--button", icon && "pm-stat--icon")}
-      >
+      <button type="button" onClick={onClick} className="pm-stat pm-stat--link pm-stat--button">
         {body}
       </button>
     );
   }
-  return <div className={cx("pm-stat", icon && "pm-stat--icon")}>{body}</div>;
+  return <div className="pm-stat">{body}</div>;
 }
 
-/** 요약 띠 — 테두리 있는 패널 하나를 세로선으로 나눈다 */
+/** 요약 띠 — 테두리 있는 패널 하나를 세로선으로 나눈다 (Cloudbeds 대시보드 위 '오늘 활동' 띠) */
 export function StatRow({
   children,
   cols = 4,
