@@ -61,6 +61,8 @@ export interface SiteHeaderContent {
   /** 앱(/app)으로 들어가는 링크 — 로그인·체험 */
   app: Link;
   cta: Link;
+  /** 이미 로그인한 사람에게 — 로그인 · 도입 문의 대신 보이는 버튼 */
+  signedIn: { app: Link; logout: string };
 }
 
 export interface SiteFooterContent {

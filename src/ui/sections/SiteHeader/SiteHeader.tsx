@@ -1,6 +1,7 @@
 import type { Locale, SiteHeaderContent } from "@/core";
 import { BrandSwitch } from "../../brand";
-import { Button, Container } from "../../components";
+import { Container } from "../../components";
+import { HeaderActions } from "./HeaderActions";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { MobileMenu } from "./MobileMenu";
 import "./site-header.css";
@@ -18,12 +19,7 @@ export function SiteHeader({ content, locale }: { content: SiteHeaderContent; lo
           ))}
         </nav>
         <LanguageSwitcher current={locale} />
-        <Button href={content.app.href} size="sm" variant="ghost" className="header__app">
-          {content.app.label}
-        </Button>
-        <Button href={content.cta.href} size="sm">
-          {content.cta.label}
-        </Button>
+        <HeaderActions content={content} />
         <MobileMenu content={content} />
       </Container>
     </header>

@@ -31,8 +31,9 @@ export const homeContentJa: HomeContent = {
       { label: "パートナー", href: "#partner" },
       { label: "WOOJOO VALLEY", href: VALLEY_URL },
     ],
-    app: { label: "アプリを使う", href: "/app/login" },
+    app: { label: "ログイン", href: "/app/login" },
     cta: { label: "導入のお問い合わせ", href: "#partner" },
+    signedIn: { app: { label: "管理画面へ", href: "/app" }, logout: "ログアウト" },
   },
   hero: {
     badge: "HOSPITALITY BUSINESS OS",

@@ -30,8 +30,9 @@ export const homeContentZh: HomeContent = {
       { label: "合作伙伴", href: "#partner" },
       { label: "WOOJOO VALLEY", href: VALLEY_URL },
     ],
-    app: { label: "进入应用", href: "/app/login" },
+    app: { label: "登录", href: "/app/login" },
     cta: { label: "咨询合作", href: "#partner" },
+    signedIn: { app: { label: "进入管理后台", href: "/app" }, logout: "退出登录" },
   },
   hero: {
     badge: "HOSPITALITY BUSINESS OS",

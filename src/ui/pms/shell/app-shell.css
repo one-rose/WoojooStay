@@ -186,6 +186,7 @@ a.pm-nav__item:hover {
 }
 .pm-nav__foot {
   flex: none;
+  /* 로그아웃은 다른 메뉴보다 한 톤 흐리게 */
   border-top: 1px solid var(--pm-line-soft);
   padding-top: var(--pm-s3);
   margin-top: var(--pm-s2);
@@ -726,4 +727,12 @@ button.pm-nav__prop:hover {
     right: 12px;
     width: auto;
   }
+}
+
+.pm-nav__out {
+  width: 100%;
+  color: var(--pm-muted);
+}
+.pm-nav__out:hover {
+  color: var(--pm-ink);
 }

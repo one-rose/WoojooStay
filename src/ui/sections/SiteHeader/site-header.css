@@ -266,6 +266,27 @@
 .header__menu-panel .header__menu-cta:hover {
   color: #fff;
 }
+/* 로그인한 사람 — 로그아웃은 폼 버튼이라 링크와 같은 모양으로 */
+.header__out {
+  display: contents;
+}
+.header__menu-panel form {
+  display: contents;
+}
+.header__menu-panel button.header__menu-app {
+  align-items: center;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
 /* 휴대폰: 이용하기 버튼은 메뉴 안으로 — 로고(우주밸리와 같은 크기) · 언어 · ☰ 만 한 줄에 */
 .header__menu-panel .header__menu-app {
   display: none;
@@ -310,4 +331,8 @@
   .header__logo.brand-sw .logo {
     height: 13px; /* 아주 좁은 폭에서도 ☰ 메뉴가 화면 안에 */
   }
+}
+.header__out .btn {
+  font-family: inherit;
+  cursor: pointer;
 }

@@ -31,8 +31,9 @@ export const homeContentKo: HomeContent = {
       { label: "파트너", href: "#partner" },
       { label: "우주밸리", href: VALLEY_URL },
     ],
-    app: { label: "이용하기", href: "/app/login" },
+    app: { label: "로그인", href: "/app/login" },
     cta: { label: "도입 문의하기", href: "#partner" },
+    signedIn: { app: { label: "관리 화면으로", href: "/app" }, logout: "로그아웃" },
   },
   hero: {
     badge: "HOSPITALITY BUSINESS OS",

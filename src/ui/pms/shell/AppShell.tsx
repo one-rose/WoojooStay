@@ -321,7 +321,20 @@ export function AppShell({
           )}
         </nav>
 
-        {!(multi && onOverview) && <ul className="pm-nav__foot">{NAV_FOOTER.map(renderItem)}</ul>}
+        <ul className="pm-nav__foot">
+          {!(multi && onOverview) && NAV_FOOTER.map(renderItem)}
+          {/* 로그아웃 — 오른쪽 위 동그라미 메뉴 안에만 있어 찾기 어려웠다. 왼쪽 메뉴 맨 아래에도 */}
+          {logoutPath && (
+            <li>
+              <form action={logoutPath} method="post">
+                <button type="submit" className="pm-nav__item pm-nav__out">
+                  <Icon name="logout" size={18} className="pm-nav__icon" />
+                  <span className="pm-nav__label">로그아웃</span>
+                </button>
+              </form>
+            </li>
+          )}
+        </ul>
       </aside>
       {open && <div className="pm-scrim" onClick={() => setOpen(false)} aria-hidden />}
 

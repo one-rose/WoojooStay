@@ -31,8 +31,9 @@ export const homeContentEn: HomeContent = {
       { label: "Partners", href: "#partner" },
       { label: "WOOJOO VALLEY", href: VALLEY_URL },
     ],
-    app: { label: "Open app", href: "/app/login" },
+    app: { label: "Log in", href: "/app/login" },
     cta: { label: "Contact us", href: "#partner" },
+    signedIn: { app: { label: "Go to dashboard", href: "/app" }, logout: "Log out" },
   },
   hero: {
     badge: "HOSPITALITY BUSINESS OS",
