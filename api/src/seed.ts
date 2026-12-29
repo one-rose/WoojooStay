@@ -5,7 +5,8 @@
  *       pnpm build && pnpm db:seed:reset    (데이터를 모두 지우고 다시 — 개발 DB 에서만)
  * 로그인: 010-0000-0000 / woojoo1234
  * 직원:   010-1111-2222 / woojoo1234 (출퇴근 화면)
- * 운영자: admin / Woojoo1234! (개발용 — 운영 서버에서는 pnpm admin:create 로 따로 만든다)
+ * 운영자: admin / Woojoo1234! (개발용 — 운영 서버에서는 만들지 않는다. admin:create 로 따로)
+ * 운영 서버: SEED_PASSWORD(8자 이상)를 넣어야 실행된다 — 예시 계정이 모두 그 비밀번호로 만들어진다
  */
 import { NestFactory } from '@nestjs/core';
 import bcrypt from 'bcryptjs';
@@ -18,6 +19,7 @@ import { CHANNELS } from './connectors/catalog.js';
 import { PrismaService } from './prisma/prisma.service.js';
 import { PropertiesService } from './properties/properties.service.js';
 import { seedExtra } from './seed-extra.js';
+import { SEED_PASSWORD, SHOWN_PASSWORD, isProd } from './seed-password.js';
 
 const PHONE = '01000000000';
 
@@ -62,7 +64,7 @@ async function seedBusiness(prisma: PrismaService, propertyId: string, ownerId: 
             data: {
               phone: s.phone,
               name: s.name,
-              passwordHash: await bcrypt.hash('woojoo1234', 10),
+              passwordHash: await bcrypt.hash(SEED_PASSWORD, 10),
               termsAgreedAt: new Date(),
               privacyAgreedAt: new Date(),
               memberships: { create: { propertyId, role: 'STAFF' } },
@@ -236,6 +238,10 @@ async function seedOps(prisma: PrismaService, propertyId: string, ownerId: strin
   }
 }
 
+// 운영 서버에서는 예시 채널 연결이 막혀 있다 — 중간에 멈춰 반쯤 만든 계정이 남지 않게 먼저 확인
+if (isProd && process.env.SAMPLE_CHANNELS !== 'true')
+  throw new Error('운영 서버에서는 SAMPLE_CHANNELS=true 와 함께 실행해 주세요. 예: -e SAMPLE_CHANNELS=true');
+
 const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
 const prisma = app.get(PrismaService);
 
@@ -258,7 +264,7 @@ if (existing) {
     data: {
       phone: PHONE,
       name: '정현',
-      passwordHash: await bcrypt.hash('woojoo1234', 10),
+      passwordHash: await bcrypt.hash(SEED_PASSWORD, 10),
       termsAgreedAt: now,
       privacyAgreedAt: now,
     },
@@ -279,11 +285,12 @@ if (existing) {
   }
   await seedBusiness(prisma, property.id, user.id);
   await app.get(BillingService).setCard(property.id, 'seed-card');
-  console.log(`예시 데이터를 만들었어요. 업장 ${property.id} · 로그인 010-0000-0000 / woojoo1234`);
+  console.log(`예시 데이터를 만들었어요. 업장 ${property.id} · 로그인 010-0000-0000 / ${SHOWN_PASSWORD}`);
   extraFor = { propertyId: property.id, ownerId: user.id };
 }
 
-if (!(await prisma.adminUser.findUnique({ where: { loginId: 'admin' } }))) {
+// 운영 서버에는 누구나 아는 운영자 비밀번호를 만들지 않는다
+if (!isProd && !(await prisma.adminUser.findUnique({ where: { loginId: 'admin' } }))) {
   await createAdminUser(prisma, { loginId: 'admin', name: '운영팀', password: 'Woojoo1234!', role: 'SUPER' });
   await prisma.inquiry.createMany({
     data: [
@@ -315,12 +322,12 @@ if (extraFor) {
   await seedExtra(app, extraFor);
   console.log(
     [
-      '추가 예시 데이터를 만들었어요.',
-      '  정현     010-0000-0000 / woojoo1234 (스테이 오르빗 을지로 외 9곳 — 로그인하면 전체 현황)',
-      '  매니저   010-4444-5555 / woojoo1234 (스테이 오르빗 을지로)',
+      `추가 예시 데이터를 만들었어요. 비밀번호는 모두 ${SHOWN_PASSWORD}`,
+      '  정현     010-0000-0000 (스테이 오르빗 을지로 외 9곳 — 로그인하면 전체 현황)',
+      '  매니저   010-4444-5555 (스테이 오르빗 을지로)',
       '  지역 매니저 010-6000-0001 이서준 (명동·종로·성수) · 010-6000-0002 박하은 · 010-6000-0003 정우진',
-      '  한소영   010-2000-0000 / woojoo1234 (업장 10곳 — 로그인하면 전체 현황)',
-      '  루오     010-3000-0000 / woojoo1234 · 브라운도트 010-4000-0000 · N7 010-5000-0000 (각 업장 매니저)',
+      '  한소영   010-2000-0000 (업장 10곳 — 로그인하면 전체 현황)',
+      '  루오     010-3000-0000 · 브라운도트 010-4000-0000 · N7 010-5000-0000 (각 업장 매니저)',
     ].join('\n'),
   );
 }

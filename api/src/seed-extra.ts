@@ -27,8 +27,9 @@ import { seedMobile } from './seed-mobile.js';
 import { seedPilot } from './seed-pilot.js';
 import { ReviewsService } from './reviews/reviews.service.js';
 import { StaffService } from './staff/staff.service.js';
+import { SEED_PASSWORD } from './seed-password.js';
 
-const PASSWORD = 'woojoo1234';
+const PASSWORD = SEED_PASSWORD;
 const kst = (d: string, t: string) => new Date(`${d}T${t}:00+09:00`);
 
 /** 검증번호가 맞는 사업자등록번호 */

@@ -16,9 +16,9 @@ function cellText(v: ExcelJS.CellValue): string {
     if ('result' in v) return cellText(v.result as ExcelJS.CellValue);
     if ('richText' in v) return v.richText.map((t) => t.text).join('');
     if ('text' in v) return String(v.text);
-    if ('error' in v) return '';
+    return '';
   }
-  return String(v);
+  return typeof v === 'number' || typeof v === 'boolean' ? String(v) : v;
 }
 
 /**
