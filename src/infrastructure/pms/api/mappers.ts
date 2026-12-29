@@ -151,6 +151,7 @@ export function toChannelAccounts(list: ApiChannelState[], today: string): Chann
     name: c.name,
     replyMode: c.replyMode === "API" ? "api" : "copy",
     connected: c.connected,
+    ready: c.ready !== false,
     status: c.connected && c.status ? (STATUS[c.status] ?? "syncing") : null,
     authExpired: c.status === "AUTH_EXPIRED",
     lastSyncedAt: syncTime(c.lastSyncedAt, today),

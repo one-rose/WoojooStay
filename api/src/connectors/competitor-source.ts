@@ -10,6 +10,8 @@ export interface CompetitorQuote {
 
 /** 주변 경쟁 업소 가격 — 수집 방법이 정해지면 교체 (기능정의서 F2-05 '경쟁 업소 가격 수집 가능 여부') */
 export abstract class CompetitorSource {
+  /** 예시 가격인지 — 운영에서는 저장하지 않는다 */
+  readonly sample: boolean = false;
   abstract quotes(address: string, roomType: string, dates: string[]): Promise<CompetitorQuote[]>;
 }
 
@@ -21,6 +23,7 @@ const SAMPLE = [
 
 @Injectable()
 export class SampleCompetitorSource extends CompetitorSource {
+  override readonly sample = true;
   async quotes(_address: string, roomType: string, dates: string[]): Promise<CompetitorQuote[]> {
     return dates.flatMap((date) => {
       const dow = new Date(`${date}T00:00:00Z`).getUTCDay();

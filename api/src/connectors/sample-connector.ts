@@ -156,6 +156,7 @@ function rand(seed: string): number {
 
 @Injectable()
 export class SampleChannelConnector extends ChannelConnector {
+  override readonly sample = true;
   readonly posted: { channel: Channel; externalId: string; text: string }[] = [];
 
   async verify(_channel: Channel, creds: ChannelCredentials): Promise<void> {

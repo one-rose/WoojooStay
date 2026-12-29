@@ -57,7 +57,7 @@ export class StaticPmsRepository implements PmsRepository {
   }
 
   async getChannelAccounts(): Promise<readonly ChannelAccount[]> {
-    return CHANNELS.map((c) => ({ ...c, connected: true, authExpired: c.status === "error" }));
+    return CHANNELS.map((c) => ({ ...c, connected: true, ready: true, authExpired: c.status === "error" }));
   }
 
   async getReviews(): Promise<readonly GuestReview[]> {

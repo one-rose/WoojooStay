@@ -53,6 +53,12 @@ export const Errors = {
   bizClosed: () => new AppError(HttpStatus.BAD_REQUEST, 'BIZ_CLOSED', '휴업 또는 폐업한 사업자예요.'),
   consentRequired: () =>
     new AppError(HttpStatus.BAD_REQUEST, 'CONSENT_REQUIRED', '채널 계정 정보 위탁·수집에 동의해 주세요.'),
+  channelNotReady: (name: string) =>
+    new AppError(
+      HttpStatus.CONFLICT,
+      'CHANNEL_NOT_READY',
+      `${name} 연동은 아직 준비 중이에요. 연결할 수 있게 되면 알림으로 알려 드릴게요.`,
+    ),
   channelAuthFailed: (name: string) =>
     new AppError(
       HttpStatus.BAD_REQUEST,

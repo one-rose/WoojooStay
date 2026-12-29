@@ -112,6 +112,14 @@ export class Env {
   @IsBooleanString()
   SYNC_ENABLED: string = 'false';
 
+  /**
+   * 예시 채널 연결(가짜 리뷰·예약·정산)을 쓸지. 운영(production)에서는 기본으로 막는다 —
+   * 사장님이 채널을 연결해도 가짜 데이터가 실제 업장에 들어가지 않게. 시연 서버에서만 'true'.
+   */
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  SAMPLE_CHANNELS?: string;
+
   /** 급한 알림(저평점 리뷰 · 채널 연동 끊김)을 사장님·매니저 휴대폰 문자로도 보낸다 */
   @IsBooleanString()
   SMS_ALERTS_ENABLED: string = 'false';

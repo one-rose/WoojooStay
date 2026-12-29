@@ -27,6 +27,8 @@ export interface ChannelAccount {
   name: string;
   replyMode: ReplyMode;
   connected: boolean;
+  /** false 면 '연동 준비 중' — 연결 버튼 대신 안내 */
+  ready: boolean;
   /** 연결된 채널만: ok · syncing · error */
   status: SyncStatus | null;
   /** 채널 로그인 정보가 만료돼 다시 로그인이 필요함 */

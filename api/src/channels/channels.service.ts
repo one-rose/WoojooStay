@@ -1,4 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Env } from '../config/env.js';
 import { Errors } from '../common/errors/app-error.js';
 import { addDaysIso, dateOnly, kstDate } from '../common/utils/dates.js';
 import { CHANNEL_CATALOG, CHANNELS } from '../connectors/catalog.js';
@@ -33,7 +35,21 @@ export class ChannelsService {
     private readonly notifications: NotificationsService,
     private readonly competitors: CompetitorSource,
     private readonly events: EventsService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
+
+  /** 예시 데이터를 써도 되는 환경인지 — 개발·시험은 늘, 운영은 SAMPLE_CHANNELS=true 일 때만 */
+  private get sampleAllowed(): boolean {
+    return (
+      this.config.get('NODE_ENV', { infer: true }) !== 'production' ||
+      this.config.get('SAMPLE_CHANNELS', { infer: true }) === 'true'
+    );
+  }
+
+  /** 채널을 실제로 연결할 수 있는지 (예시 연결이면 운영에서는 '준비 중') */
+  get ready(): boolean {
+    return !this.connector.sample || this.sampleAllowed;
+  }
 
   /** 9개 채널 전부 — 연결 안 된 채널도 함께 */
   async list(propertyId: string) {
@@ -45,6 +61,8 @@ export class ChannelsService {
         name: CHANNEL_CATALOG[channel].name,
         replyMode: CHANNEL_CATALOG[channel].replyMode,
         connected: !!c,
+        /** false 면 화면에서 '준비 중' — 연결 버튼을 막는다 */
+        ready: this.ready,
         status: c?.status ?? null,
         lastSyncedAt: c?.lastSyncedAt ?? null,
         lastError: c?.lastError ?? null,
@@ -54,6 +72,7 @@ export class ChannelsService {
 
   /** 로그인 확인 → 암호화 저장 → 최근 90일 첫 수집 */
   async connect(propertyId: string, channel: Channel, dto: ConnectChannelDto, userId: string | null = null) {
+    if (!this.ready) throw Errors.channelNotReady(CHANNEL_CATALOG[channel].name);
     if (!dto.consent) throw Errors.consentRequired();
     const creds = { loginId: dto.loginId, password: dto.password };
     try {
@@ -82,6 +101,7 @@ export class ChannelsService {
 
   /** 주변 경쟁 업소 가격 (F2-05) — 앞으로 14일 */
   async refreshCompetitors(propertyId: string) {
+    if (this.competitors.sample && !this.sampleAllowed) return;
     const property = await this.prisma.property.findUniqueOrThrow({ where: { id: propertyId } });
     const today = kstDate();
     const dates = Array.from({ length: 14 }, (_, i) => addDaysIso(today, i));
@@ -121,6 +141,7 @@ export class ChannelsService {
    * 같은 업장·채널 수집은 한 번에 하나만 — 이미 수집 중이면 기다리지 않고 inProgress 로 돌려준다.
    */
   async sync(propertyId: string, channel: Channel, days = 2) {
+    if (!this.ready) throw Errors.channelNotReady(CHANNEL_CATALOG[channel].name);
     const conn = await this.prisma.channelConnection.findUnique({
       where: { propertyId_channel: { propertyId, channel } },
     });
@@ -271,6 +292,7 @@ export class ChannelsService {
 
   /** 정기 수집 — 연결된 모든 채널 (오류 상태 제외) */
   async syncAll() {
+    if (!this.ready) return 0;
     const conns = await this.prisma.channelConnection.findMany({
       where: { status: { in: [ConnectionStatus.CONNECTED, ConnectionStatus.SYNCING] } },
     });

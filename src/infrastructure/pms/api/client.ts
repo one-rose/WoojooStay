@@ -194,6 +194,8 @@ export interface ApiChannelState {
   name: string;
   replyMode: "API" | "COPY";
   connected: boolean;
+  /** false 면 아직 연결할 수 없는 채널 (운영에서 실제 연동이 준비되기 전) */
+  ready?: boolean;
   status: "CONNECTED" | "SYNCING" | "AUTH_EXPIRED" | "ERROR" | null;
   lastSyncedAt: string | null;
 }

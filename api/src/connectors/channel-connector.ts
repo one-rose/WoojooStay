@@ -63,6 +63,8 @@ export class ChannelAuthError extends Error {}
  * 채널마다 이 클래스를 구현해 ConnectorRegistry 에 등록한다. (F0-04 ~ F0-07, F1-07)
  */
 export abstract class ChannelConnector {
+  /** 예시 데이터만 돌려주는 연결인지 — 운영에서는 실제 업장에 가짜 리뷰·예약이 들어가지 않게 막는다 */
+  readonly sample: boolean = false;
   abstract verify(channel: Channel, creds: ChannelCredentials): Promise<void>;
   abstract fetchReviews(channel: Channel, creds: ChannelCredentials, since: Date): Promise<ExternalReview[]>;
   /** 투숙일(checkin)이 from~to 인 예약 */

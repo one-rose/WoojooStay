@@ -489,7 +489,8 @@ function ChannelsSection({
                       {!owner && (!c.connected || needLogin) && (
                         <span className="is-muted se-owner-note">사장님만 바꿀 수 있어요</span>
                       )}
-                      {owner && !c.connected && (
+                      {owner && !c.connected && !c.ready && <span className="is-muted">연동 준비 중</span>}
+                      {owner && !c.connected && c.ready && (
                         <PmButton size="sm" variant="ghost" icon="link" onClick={() => setLogin(c)}>
                           연결
                         </PmButton>
@@ -518,6 +519,11 @@ function ChannelsSection({
         </table>
       </TableWrap>
       {message && <div className="se-invite__msg">{message}</div>}
+      {channels.some((c) => !c.ready) && (
+        <p className="se-foot">
+          채널 자동 연동은 채널사와 협의 중이라 아직 열지 않았어요. 열리면 알림으로 알려 드릴게요.
+        </p>
+      )}
       <p className="se-foot">
         30분마다 새 예약·리뷰·정산을 가져와요. 로그인이 실패하거나 2차 인증을 요구하면 알림으로 다시 로그인을
         부탁드려요.
