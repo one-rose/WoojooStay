@@ -51,6 +51,13 @@ export class OpsController {
     return this.ops.addRooms(propertyId, dto.rooms);
   }
 
+  @Get('rooms/floor-plan/sample')
+  @PropertyRoles(LEAD)
+  @ApiOperation({ summary: '시연 서버 전용 — 예시 평면도 3장과 읽은 결과 (AI 안 부름)' })
+  sampleFloorPlan(@Param(PID, ParseUUIDPipe) propertyId: string) {
+    return this.ops.sampleFloorPlan(propertyId);
+  }
+
   @Post('rooms/floor-plan')
   @HttpCode(200)
   @PropertyRoles(LEAD)

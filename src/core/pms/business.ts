@@ -711,7 +711,8 @@ export interface FloorPlanRoom {
 
 export interface FloorPlanReading {
   /** manual = AI 키가 없어 읽지 못함 (직접 입력으로 안내) */
-  engine: "openai" | "anthropic" | "manual";
+  /** sample = 시연 서버 예시 (AI 안 부름) */
+  engine: "openai" | "anthropic" | "manual" | "sample";
   rooms: FloorPlanRoom[];
   /** 객실이 아니라서 뺀 칸 — 예: 계단 옆 창고 */
   skipped: string[];
@@ -720,6 +721,8 @@ export interface FloorPlanReading {
 export interface OpsActions {
   /** 평면도 사진(최대 5장, 필드 이름 files) → 층·호수 읽기. 저장하지 않는다 */
   readFloorPlan?: (form: FormData) => Promise<ActionResult<FloorPlanReading>>;
+  /** 시연 서버의 예시 평면도 (사진 이름 + 읽은 결과). 운영 서버면 실패 */
+  sampleFloorPlan?: () => Promise<ActionResult<FloorPlanReading & { photos: string[] }>>;
   setRoomStatus: (roomId: string, status: RoomStatus, memo?: string) => Promise<ActionResult>;
   addRooms: (rooms: readonly RoomInput[]) => Promise<ActionResult>;
   /** 호수·층·객실 타입 고치기 (사장님·매니저) */

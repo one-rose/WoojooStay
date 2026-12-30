@@ -810,6 +810,17 @@ export async function readFloorPlanAction(form: FormData): Promise<ActionResult<
   }
 }
 
+/** 시연 서버 예시 평면도 — 시험 계정이 바로 눌러 볼 수 있게 */
+export async function sampleFloorPlanAction(): Promise<ActionResult<FloorPlanReading & { photos: string[] }>> {
+  const { api, propertyId } = await authed();
+  try {
+    const r = await api.floorPlanSample(propertyId);
+    return { ok: true, data: { engine: r.engine, rooms: r.rooms, skipped: r.skipped, photos: r.photos } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 export async function updateRoomAction(roomId: string, room: Parameters<OpsActions["updateRoom"]>[1]) {
   return act((api, pid) => api.updateRoom(pid, roomId, room));
 }

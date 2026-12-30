@@ -50,12 +50,15 @@ async function shrink(file: File): Promise<File | null> {
  */
 export function FloorPlanDialog({
   read,
+  sample,
   pending,
   onClose,
   onManual,
   onSubmit,
 }: {
   read?: (form: FormData) => Promise<ActionResult<FloorPlanReading>>;
+  /** 시연 서버면 예시 평면도를 미리 넣어 둔다 (시험 계정이 바로 눌러 보게) */
+  sample?: () => Promise<ActionResult<FloorPlanReading & { photos: string[] }>>;
   pending: boolean;
   onClose: () => void;
   /** 직접 입력(층·호수 범위)으로 바꾸기 */
@@ -70,6 +73,22 @@ export function FloorPlanDialog({
   const [picks, setPicks] = useState<Record<string, Pick>>({});
   const [reading, startRead] = useTransition();
   const input = useRef<HTMLInputElement>(null);
+  /** 시연 서버 예시 결과 — 예시 사진만 있을 때 이걸 보여 준다 */
+  const [demo, setDemo] = useState<FloorPlanReading | null>(null);
+
+  useEffect(() => {
+    if (!read || !sample) return;
+    let alive = true;
+    sample().then((r) => {
+      if (!alive || !r.ok) return;
+      const { photos: names, ...reading } = r.data;
+      setDemo(reading);
+      setPhotos((p) => (p.length ? p : names.map((f) => ({ url: `/demo/floor-plan-${f}.svg` }))));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [read, sample]);
 
   // 미리보기 주소는 다 쓰면 돌려준다
   const urls = useRef<string[]>([]);
@@ -78,7 +97,9 @@ export function FloorPlanDialog({
   const add = (list: FileList | null) => {
     if (!list) return;
     setError(null);
-    const room = MAX_PHOTOS - photos.length;
+    // 내 사진을 고르면 예시 평면도는 뺀다 (시험 계정)
+    const base = read ? photos.filter((p) => p.file) : photos;
+    const room = MAX_PHOTOS - base.length;
     const next = [...list].filter((f) => f.type.startsWith("image/")).slice(0, room);
     if (list.length > room) setError(`사진은 ${MAX_PHOTOS}장까지 올릴 수 있어요.`);
     const made = next.map((file) => {
@@ -86,18 +107,22 @@ export function FloorPlanDialog({
       urls.current.push(url);
       return { file, url };
     });
-    setPhotos((p) => [...p, ...made]);
+    setPhotos([...base, ...made]);
   };
 
   const start = () =>
     startRead(async () => {
       setError(null);
       let r: ActionResult<FloorPlanReading>;
-      if (!read) {
+      const own = photos.filter((p) => p.file);
+      if (read && demo && own.length === 0) {
+        await new Promise((ok) => setTimeout(ok, 1200));
+        r = { ok: true, data: demo };
+      } else if (!read) {
         await new Promise((ok) => setTimeout(ok, 1200));
         r = { ok: true, data: SAMPLE };
       } else {
-        const files = await Promise.all(photos.map((p) => (p.file ? shrink(p.file) : null)));
+        const files = await Promise.all(own.map((p) => shrink(p.file!)));
         if (files.some((f) => !f)) {
           setError("열 수 없는 사진이 있어요. 휴대폰 사진(HEIC)은 JPG로 바꿔서 올려 주세요.");
           return;
@@ -213,7 +238,10 @@ export function FloorPlanDialog({
         {!reading && !read && (
           <p className="op-plan__hint">체험 모드라 예시 평면도(8~10층) 3장을 넣어 뒀어요. 바로 읽어 보세요.</p>
         )}
-        {!reading && read && (
+        {!reading && read && demo && photos.some((p) => !p.file) && (
+          <p className="op-plan__hint">시험 계정이라 예시 평면도(8~10층) 3장을 넣어 뒀어요. 바로 읽어 보세요.</p>
+        )}
+        {!reading && read && !(demo && photos.some((p) => !p.file)) && (
           <p className="op-plan__hint">호수 글씨가 보이게 위에서 찍어 주세요. JPG, PNG 사진 {MAX_PHOTOS}장까지.</p>
         )}
         {error && <p className="pm-error">{error}</p>}

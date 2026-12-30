@@ -1,3 +1,5 @@
+import { ConfigService } from '@nestjs/config';
+import type { Env } from '../config/env.js';
 import { Injectable } from '@nestjs/common';
 import { Errors } from '../common/errors/app-error.js';
 import { addDaysIso, dateOnly, kstDate } from '../common/utils/dates.js';
@@ -58,7 +60,36 @@ export class OpsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly floorPlan: FloorPlanReader,
+    private readonly config: ConfigService<Env, true>,
   ) {}
+
+  /**
+   * 시연 서버의 예시 평면도 읽기 결과 — 지금 객실 위에 8~10층을 새로 올린 평면도 3장 (웹 public/demo).
+   * AI 를 부르지 않고 정해진 결과를 돌려준다. 운영 서버에서는 SAMPLE_CHANNELS=true 일 때만.
+   */
+  async sampleFloorPlan(propertyId: string) {
+    const allowed =
+      this.config.get('NODE_ENV', { infer: true }) !== 'production' ||
+      this.config.get('SAMPLE_CHANNELS', { infer: true }) === 'true';
+    if (!allowed) throw Errors.notFound('예시 평면도');
+    const floor = (f: number, n: number) =>
+      Array.from({ length: n }, (_, i) => {
+        const number = `${f}${String(i + 1).padStart(2, '0')}`;
+        return { number, floor: f, roomType: null, unsure: number === '906' ? '글씨가 흐려요' : null };
+      });
+    const rooms = [...floor(8, 7), ...floor(9, 7), ...floor(10, 6)];
+    const existing = await this.prisma.room.findMany({
+      where: { propertyId, number: { in: rooms.map((r) => r.number) } },
+      select: { number: true },
+    });
+    const taken = new Set(existing.map((r) => r.number));
+    return {
+      engine: 'sample' as const,
+      photos: ['8f', '9f', '10f'],
+      rooms: rooms.map((r) => ({ ...r, taken: taken.has(r.number) })),
+      skipped: ['10층 끝 창고'],
+    };
+  }
 
   async board(propertyId: string, userId: string, role: Role) {
     const today = kstDate();

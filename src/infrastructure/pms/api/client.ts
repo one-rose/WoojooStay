@@ -18,7 +18,7 @@ export class ApiAuthError extends ApiError {}
 
 /** POST /rooms/floor-plan 응답 */
 export interface ApiFloorPlan {
-  engine: "openai" | "anthropic" | "manual";
+  engine: "openai" | "anthropic" | "manual" | "sample";
   rooms: { number: string; floor: number | null; roomType: string | null; unsure: string | null; taken: boolean }[];
   skipped: string[];
 }
@@ -1104,6 +1104,10 @@ export class PmsApiClient {
   /* 현장 업무 */
   ops(propertyId: string) {
     return this.call<ApiOps>("GET", `/properties/${propertyId}/ops`);
+  }
+  /** 시연 서버 예시 평면도 — 운영 서버면 404 */
+  floorPlanSample(propertyId: string) {
+    return this.call<ApiFloorPlan & { photos: string[] }>("GET", `/properties/${propertyId}/rooms/floor-plan/sample`);
   }
   /** 평면도 사진 → 층·호수 (저장 안 함) */
   async readFloorPlan(propertyId: string, files: File[]) {

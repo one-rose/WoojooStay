@@ -230,6 +230,26 @@ describe('운영자 백오피스 (e2e)', () => {
     expect(all.body.items.some((i: { action: string }) => i.action === 'notice.send')).toBe(true);
   });
 
+  it('예시 평면도 — 시연 서버(시험 환경)에서 8~10층 20실, 906호는 확인 필요, 있는 호수는 taken', async () => {
+    await prisma.room.create({ data: { propertyId: pidA, number: '801', floor: 8 } });
+    const r = await http
+      .get(api(`/properties/${pidA}/rooms/floor-plan/sample`))
+      .set(ownerAuth)
+      .expect(200);
+    expect(r.body.engine).toBe('sample');
+    expect(r.body.photos).toEqual(['8f', '9f', '10f']);
+    expect(r.body.rooms).toHaveLength(20);
+    expect(r.body.rooms.find((x: { number: string }) => x.number === '906').unsure).toBeTruthy();
+    expect(r.body.rooms.find((x: { number: string }) => x.number === '801').taken).toBe(true);
+    expect(r.body.rooms.find((x: { number: string }) => x.number === '802').taken).toBe(false);
+    // 남의 업장은 못 본다
+    const other = await signup('010-8810-0002', '남의 사장');
+    await http
+      .get(api(`/properties/${pidA}/rooms/floor-plan/sample`))
+      .set(other.auth)
+      .expect(404);
+  });
+
   it('업장 사용 — 최근 30일 기능별 횟수', async () => {
     await prisma.usageEvent.createMany({
       data: [

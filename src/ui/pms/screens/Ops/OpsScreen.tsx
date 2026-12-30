@@ -355,6 +355,7 @@ export function OpsScreen({ data, actions }: { data: OpsData; actions?: OpsActio
       {dialog === "plan" && (
         <FloorPlanDialog
           read={actions?.readFloorPlan}
+          sample={actions?.sampleFloorPlan}
           pending={pending}
           onClose={() => setDialog(null)}
           onManual={() => setDialog("bulk")}
