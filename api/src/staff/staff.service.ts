@@ -8,6 +8,7 @@ import { Prisma, type Employee, type Payroll } from '../generated/prisma/client.
 import type { PayType, Role, ShiftType } from '../generated/prisma/enums.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { kakaoText } from '../sms/kakao-templates.js';
 import { SmsSender } from '../sms/sms-sender.js';
 import { SmsQuota, smsSafeName } from '../sms/sms-quota.js';
 import { ClockService, type ClockEvidence, type PresenceCheck } from './clock.service.js';
@@ -632,10 +633,12 @@ export class StaffService {
       },
     });
     const web = webOrigin(this.config.get('WEB_ORIGIN', { infer: true }));
-    await this.sms.send(
-      e.phone,
-      `[우주스테이] ${smsSafeName(propertyName)} 근로계약서가 도착했어요. ${CONTRACT_DAYS}일 안에 확인하고 서명해 주세요. ${web}/app/contract/${token}\n우주스테이 앱에서 출퇴근: ${web}/app/login`,
+    const msg = kakaoText(
+      'CONTRACT',
+      { 업장: smsSafeName(propertyName), 기한: String(CONTRACT_DAYS), 토큰: token },
+      web,
     );
+    await this.sms.send(e.phone, msg.text, msg.kakao);
     return {
       status: 'SENT' as const,
       ...(exposeDevSecrets(this.config.get('NODE_ENV', { infer: true })) ? { devToken: token } : {}),
@@ -902,11 +905,22 @@ export class StaffService {
     });
     if (rows.length === 0) throw Errors.payrollNotConfirmed();
     const property = await this.prisma.property.findUniqueOrThrow({ where: { id: propertyId } });
+    const web = webOrigin(this.config.get('WEB_ORIGIN', { infer: true }));
     for (const r of rows) {
-      await this.sms.send(
-        r.employee.phone,
-        `[우주스테이] ${property.name} ${month.replace('-', '년 ')}월 급여명세: 근무 ${Number(r.workHours)}시간, 지급 ${won(r.totalAmount)}원 (기본 ${won(r.baseAmount)} · 야간 ${won(r.nightAmount)} · 주휴 ${won(r.weeklyAmount)})`,
+      const msg = kakaoText(
+        'PAYROLL',
+        {
+          업장: smsSafeName(property.name),
+          월: `${month.replace('-', '년 ')}월`,
+          시간: String(Number(r.workHours)),
+          지급: won(r.totalAmount),
+          기본: won(r.baseAmount),
+          야간: won(r.nightAmount),
+          주휴: won(r.weeklyAmount),
+        },
+        web,
       );
+      await this.sms.send(r.employee.phone, msg.text, msg.kakao);
     }
     await this.prisma.payroll.updateMany({
       where: { id: { in: rows.map((r) => r.id) } },

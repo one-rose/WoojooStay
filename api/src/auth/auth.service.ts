@@ -10,6 +10,7 @@ import { clockSettings } from '../staff/clock-presence.js';
 import { EventsService } from '../events/events.service.js';
 import { SocialProvider, VerificationPurpose } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { kakaoText } from '../sms/kakao-templates.js';
 import { SmsSender } from '../sms/sms-sender.js';
 import type { LoginDto, ResetPasswordDto, SignupDto, SocialCodeDto, SocialLinkDto } from './dto/auth.dto.js';
 import { SocialAuth, type SocialProviderId } from './social.js';
@@ -61,7 +62,8 @@ export class AuthService {
           },
         });
       });
-      await this.sms.send(phone, `[우주스테이] 인증번호 ${code} (3분 안에 입력해 주세요)`);
+      const msg = kakaoText('VERIFY', { 인증번호: code }, '');
+      await this.sms.send(phone, msg.text, msg.kakao);
     }
     const dev = exposeDevSecrets(this.config.get('NODE_ENV', { infer: true }));
     return { expiresIn: CODE_TTL_SEC, ...(dev && send ? { devCode: code } : {}) };

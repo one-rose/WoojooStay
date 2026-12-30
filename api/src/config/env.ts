@@ -150,6 +150,28 @@ export class Env {
   @IsString()
   SOLAPI_API_SECRET?: string;
 
+  /** 카카오 알림톡 (솔라피) — 카카오 채널 연결 id. 템플릿 id 가 있는 종류만 알림톡, 나머지는 문자 */
+  @IsOptional()
+  @IsString()
+  SOLAPI_KAKAO_PF_ID?: string;
+
+  /** 심사 통과한 알림톡 템플릿 id — 인증번호 · 직원 초대 · 근로계약서 · 급여명세 (글은 sms/kakao-templates.ts) */
+  @IsOptional()
+  @IsString()
+  SOLAPI_TPL_VERIFY?: string;
+
+  @IsOptional()
+  @IsString()
+  SOLAPI_TPL_INVITE?: string;
+
+  @IsOptional()
+  @IsString()
+  SOLAPI_TPL_CONTRACT?: string;
+
+  @IsOptional()
+  @IsString()
+  SOLAPI_TPL_PAYROLL?: string;
+
   /** 알리고 문자 — 세 값이 모두 있어야 실제로 보낸다 (발신번호 사전 등록 · 서버 IP 등록 필요) */
   @IsOptional()
   @IsString()

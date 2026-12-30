@@ -8,6 +8,7 @@ import { maskPhone } from '../common/utils/phone.js';
 import { Role } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SmsQuota, smsSafeName } from '../sms/sms-quota.js';
+import { kakaoText } from '../sms/kakao-templates.js';
 import { SmsSender } from '../sms/sms-sender.js';
 
 const INVITE_DAYS = 7;
@@ -25,8 +26,11 @@ export class MembersService {
     private readonly config: ConfigService<Env, true>,
   ) {}
 
-  private inviteUrl(token: string) {
-    return `${webOrigin(this.config.get('WEB_ORIGIN', { infer: true }))}/app/invite?token=${token}`;
+  /** 초대 문자 (심사 통과한 알림톡이 있으면 알림톡) — 글은 sms/kakao-templates.ts */
+  private sendInvite(phone: string, where: string, token: string) {
+    const web = webOrigin(this.config.get('WEB_ORIGIN', { infer: true }));
+    const { text, kakao } = kakaoText('INVITE', { 업장: where, 토큰: token }, web);
+    return this.sms.send(phone, text, kakao);
   }
 
   private dev(token: string) {
@@ -75,10 +79,7 @@ export class MembersService {
     // 단건 초대는 묶음 없이 — 수락해도 이 업장만
     return this.quota.use(invitedById, 'INVITE', async () => {
       const token = await this.createInvitation(propertyId, invitedById, phone, role, null);
-      await this.sms.send(
-        phone,
-        `[우주스테이] ${smsSafeName(property.name)}에서 초대했어요. 7일 안에 가입해 주세요: ${this.inviteUrl(token)}`,
-      );
+      await this.sendInvite(phone, smsSafeName(property.name), token);
       return { ok: true, expiresInDays: INVITE_DAYS, ...this.dev(token) };
     });
   }
@@ -106,10 +107,7 @@ export class MembersService {
     return this.quota.use(invitedById, 'INVITE', async () => {
       const tokens: string[] = [];
       for (const p of targets) tokens.push(await this.createInvitation(p.id, invitedById, phone, role, batchId));
-      await this.sms.send(
-        phone,
-        `[우주스테이] ${this.whereText(targets.map((t) => t.name))}에서 초대했어요. 7일 안에 가입해 주세요: ${this.inviteUrl(tokens[0])}`,
-      );
+      await this.sendInvite(phone, this.whereText(targets.map((t) => t.name)), tokens[0]);
       return {
         ok: true,
         invited: targets.map((p) => p.name),
@@ -282,9 +280,10 @@ export class MembersService {
           where: { id: { in: siblings.map((s) => s.id) } },
           data: { expiresAt },
         });
-      await this.sms.send(
+      await this.sendInvite(
         inv.phone,
-        `[우주스테이] ${this.whereText([inv.property.name, ...siblings.map((s) => s.property.name)])}에서 초대했어요. 7일 안에 가입해 주세요: ${this.inviteUrl(token)}`,
+        this.whereText([inv.property.name, ...siblings.map((s) => s.property.name)]),
+        token,
       );
       return { ok: true, expiresInDays: INVITE_DAYS, ...this.dev(token) };
     });
