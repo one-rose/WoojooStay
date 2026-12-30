@@ -26,24 +26,27 @@ const TERMS: readonly { id: TermId; label: string; required: boolean }[] = [
   { id: "marketing", label: "혜택·이벤트 알림 받기", required: false },
 ];
 
-/** 약관 요약 — 법무 검토 전 초안 (정식 약관 확정 시 교체) */
-const TERM_DOCS: Record<TermId, { title: string; body: readonly string[] }> = {
+/** 가입 화면에서 보는 요약 — 전문은 /app/terms · /app/privacy (core/legal) */
+const TERM_DOCS: Record<TermId, { title: string; body: readonly string[]; full?: string }> = {
   service: {
-    title: "서비스 이용약관 (요약, 초안)",
+    full: "/app/terms",
+    title: "서비스 이용약관 (요약)",
     body: [
       "우주스테이는 숙박업 사장님이 예약 채널의 리뷰·매출·정산 정보를 한곳에서 관리하도록 돕는 서비스예요.",
       "이 계정으로 우주밸리(숙박업 창업·인수 분석)도 같이 쓸 수 있어요. 회원 정보는 우주스테이 한곳에서 관리해요.",
       "채널 계정 정보는 사장님이 동의한 범위에서 수집·연동에만 쓰고, 언제든 연결을 끊을 수 있어요.",
       "유료 서비스는 첫 달 무료 체험 뒤 사장님이 켜 둔 서비스만 매월 결제돼요. 해지하면 다음 결제일부터 청구되지 않아요.",
+      "결제한 날부터 7일 안에 그 기간 서비스를 쓰지 않았다면 전액 환불해요.",
       "AI 답글 초안은 사장님이 확인하고 게시하는 것을 원칙으로 하며, 게시한 답글의 책임은 게시한 계정에 있어요.",
     ],
   },
   privacy: {
-    title: "개인정보 수집·이용 (요약, 초안)",
+    full: "/app/privacy",
+    title: "개인정보 수집·이용 (요약)",
     body: [
-      "수집 항목: 휴대폰 번호, 이름, 이메일(선택), 업장 정보, 연동한 채널의 예약·리뷰 정보",
-      "이용 목적: 회원 식별·로그인, 서비스 제공, 결제, 고객 상담",
-      "보관 기간: 탈퇴할 때까지. 단, 관련 법령에 따라 결제 기록 등은 정해진 기간 동안 보관해요.",
+      "수집 항목: 휴대폰 번호, 이름, 비밀번호(암호화), 이메일(선택). 업장을 등록하면 업장 정보, 채널을 연결하면 채널의 예약·리뷰 정보",
+      "이용 목적: 회원 확인·로그인, 서비스 제공, 결제, 고객 상담",
+      "보관 기간: 탈퇴하면 바로 지워요. 단, 법에 따라 결제 기록은 5년, 접속 기록은 3개월 보관해요.",
       "동의하지 않을 수 있지만, 필수 항목에 동의하지 않으면 가입할 수 없어요.",
     ],
   },
@@ -51,7 +54,7 @@ const TERM_DOCS: Record<TermId, { title: string; body: readonly string[] }> = {
     title: "혜택·이벤트 알림 (선택, 초안)",
     body: [
       "새 기능, 할인, 이벤트 소식을 문자·알림톡·이메일로 보내 드려요.",
-      "동의하지 않아도 서비스는 그대로 쓸 수 있고, 설정에서 언제든 끌 수 있어요.",
+      "동의하지 않아도 서비스는 그대로 쓸 수 있고, 설정 > 내 계정에서 언제든 끌 수 있어요.",
     ],
   },
 };
@@ -546,19 +549,15 @@ export function LoginScreen({
 
         <footer className="lg4-legal">
           <Link href="/">우주스테이 소개</Link>
-          <button type="button" onClick={() => setViewTerm("service")}>
-            이용약관
-          </button>
-          <button type="button" onClick={() => setViewTerm("privacy")}>
-            개인정보 처리방침
-          </button>
+          <Link href="/app/terms">이용약관</Link>
+          <Link href="/app/privacy">개인정보 처리방침</Link>
         </footer>
       </div>
 
       {viewTerm && (
         <Modal
           title={TERM_DOCS[viewTerm].title}
-          desc="정식 약관을 다듬는 중이라 요약본을 먼저 보여드려요."
+          desc="가입에 필요한 부분만 줄였어요. 전문은 아래 링크에서 볼 수 있어요."
           onClose={() => setViewTerm(null)}
           footer={
             <AxButton variant="navy" onClick={() => setViewTerm(null)}>
@@ -572,6 +571,13 @@ export function LoginScreen({
                 <li key={line}>{line}</li>
               ))}
             </ol>
+            {TERM_DOCS[viewTerm].full && (
+              <p className="au-terms-doc__full">
+                <a href={TERM_DOCS[viewTerm].full} target="_blank" rel="noopener">
+                  전문 보기 (새 창)
+                </a>
+              </p>
+            )}
           </div>
         </Modal>
       )}

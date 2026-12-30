@@ -180,7 +180,7 @@ export function FloorPlanDialog({
     return (
       <Modal
         title="평면도 사진으로 객실 등록"
-        desc="층마다 평면도를 한 장씩 올리면 AI가 층과 호수를 읽어요. 저장 전에 맞는지 보여 드려요."
+        desc="층마다 평면도를 한 장씩 올리면 AI가 층과 호수를 읽어요. 사진은 읽는 데만 쓰고 저장하지 않으며, 저장 전에 맞는지 보여 드려요."
         wide
         onClose={onClose}
         footer={

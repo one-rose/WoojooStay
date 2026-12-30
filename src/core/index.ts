@@ -14,3 +14,4 @@ export * from "./pms/admin-office";
 export * from "./pms/pms.repository";
 export * from "./pms/portfolio";
 export * from "./pms/finance";
+export * from "./legal/legal";

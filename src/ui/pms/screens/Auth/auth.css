@@ -817,3 +817,14 @@
 .ob-row > .ax-field + .ax-field {
   margin-top: 0;
 }
+
+.au-terms-doc__full {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.au-terms-doc__full a {
+  color: var(--pm-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

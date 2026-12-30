@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser, Public, type AuthUser } from '../common/decorators/auth.decorators.js';
@@ -12,6 +12,8 @@ import {
   SocialCodeDto,
   SocialLinkDto,
   VerifyCodeDto,
+  WithdrawDto,
+  MarketingDto,
 } from './dto/auth.dto.js';
 import { Errors } from '../common/errors/app-error.js';
 import { SOCIAL_PROVIDERS, type SocialProviderId } from './social.js';
@@ -122,6 +124,22 @@ export class AuthController {
   @ApiOperation({ summary: '비밀번호 재설정 (휴대폰 인증 후)' })
   reset(@Body() dto: ResetPasswordDto) {
     return this.auth.resetPassword(dto);
+  }
+
+  @ApiBearerAuth()
+  @Patch('me/marketing')
+  @ApiOperation({ summary: '혜택·이벤트 알림 받기 켜기·끄기' })
+  marketing(@CurrentUser() user: AuthUser, @Body() dto: MarketingDto) {
+    return this.auth.setMarketing(user.id, dto.agree);
+  }
+
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('withdraw')
+  @HttpCode(204)
+  @ApiOperation({ summary: '회원 탈퇴 — 계정·개인정보를 바로 지움 (혼자 사장님인 업장이 있으면 거절)' })
+  async withdraw(@CurrentUser() user: AuthUser, @Body() dto: WithdrawDto) {
+    await this.auth.withdraw(user.id, dto);
   }
 
   @ApiBearerAuth()

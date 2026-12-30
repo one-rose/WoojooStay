@@ -15,12 +15,15 @@ import {
   retryPaymentAction,
   saveNoticesAction,
   savePropertyAction,
+  setMarketingAction,
   setPlanAction,
   startCardAuthAction,
   syncChannelAction,
+  withdrawAction,
 } from "../../../_lib/actions";
 import { loadPropertySwitcher } from "../../../_lib/portfolio";
-import { getRepository, readSession } from "../../../_lib/session";
+import type { MyAccount } from "@/core";
+import { getRepository, readSession, requireSession, serverApi } from "../../../_lib/session";
 
 /** 카드 등록 결과 코드 → 고정 문구 (주소에 든 임의 글자를 화면에 그대로 띄우지 않는다) */
 const CARD_ERRORS: Record<string, string> = {
@@ -76,9 +79,24 @@ async function Settings({
     else if (typeof q.cardError === "string")
       cardResult = { ok: false, message: CARD_ERRORS[q.cardError] ?? CARD_ERRORS.failed };
   }
+  let account: MyAccount | undefined;
+  if (section === "me") {
+    if (isLiveApi) {
+      const s = await requireSession();
+      const me = await (await serverApi(s.accessToken)).me();
+      account = {
+        name: me.name,
+        phone: me.phone,
+        marketing: Boolean(me.marketing),
+        hasPassword: me.hasPassword !== false,
+      };
+    } else account = { name: "정현", phone: "01000000000", marketing: false, hasPassword: true };
+  }
   return (
     <SettingsScreen
       section={section}
+      account={account}
+      accountActions={isLiveApi ? { setMarketing: setMarketingAction, withdraw: withdrawAction } : undefined}
       data={data}
       channels={channels}
       cardAuth={cardAuth}

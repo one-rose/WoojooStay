@@ -340,7 +340,7 @@ export function ReviewsScreen({
       ) : (
         <PageHead
           title="리뷰 관리"
-          desc="채널마다 흩어진 리뷰를 모으고, 리뷰 내용을 짚은 답글 초안을 미리 써 둬요. 확인하고 게시만 하면 돼요."
+          desc="채널마다 흩어진 리뷰를 모으고, AI가 리뷰 내용을 짚은 답글 초안을 미리 써 둬요. 확인하고 게시만 하면 돼요."
           actions={
             <>
               {actions?.addManual && (
@@ -719,8 +719,12 @@ function ReviewDetail({
               ))}
             </div>
           )}
-          {review.draftGenerator === "template" && (
+          {review.draftGenerator === "template" ? (
             <p className="rv-reply__hint">말투 설정으로 만든 기본 답글이에요. 리뷰 내용에 맞게 다듬어 주세요.</p>
+          ) : (
+            review.draftGenerator && (
+              <p className="rv-reply__hint">AI가 쓴 초안이에요. 틀린 내용이 없는지 읽어 보고 게시해 주세요.</p>
+            )
           )}
 
           <textarea

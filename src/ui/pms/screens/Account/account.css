@@ -1,0 +1,79 @@
+/* 내 계정 · 탈퇴 */
+.ac-info {
+  display: grid;
+  gap: 12px;
+}
+.ac-info dt {
+  font-size: 13px;
+  color: var(--pm-muted);
+}
+.ac-info dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ac-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ac-row p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--pm-ink-2);
+}
+.ac-row > :last-child {
+  flex: none;
+}
+.ac-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ac-links a {
+  color: var(--pm-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ac-bye {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--pm-ink-2);
+}
+.ac-bye__fields {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.ac-bye__error {
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--pm-bad);
+}
+.ac-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  padding: 28px 16px 8px;
+  font-size: 13px;
+  color: var(--pm-muted);
+}
+.ac-foot a,
+.ac-foot button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+}
+.ac-foot a:hover,
+.ac-foot button:hover {
+  color: var(--pm-ink);
+}

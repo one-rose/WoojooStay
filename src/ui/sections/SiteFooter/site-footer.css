@@ -65,3 +65,10 @@
     gap: 20px;
   }
 }
+
+/* 사업자 정보 줄 — 약관 링크 줄 바로 아래 */
+.footer__copy + .footer__copy {
+  margin-top: 0;
+  padding-top: 4px;
+  border-top: 0;
+}

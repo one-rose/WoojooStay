@@ -54,7 +54,7 @@ export const homeContentEn: HomeContent = {
     secondaryCta: { label: "See services", href: "#service" },
     dashboard: {
       brand: "WOOJOO STAY",
-      liveLabel: "LIVE DATA",
+      liveLabel: "SAMPLE",
       kpis: [
         { label: "Today's bookings", value: { amount: 4820000 }, note: "+12.4% vs. yesterday", noteTone: "strong" },
         { label: "Unanswered reviews", value: { count: 8, unit: "" }, note: "AI replies ready", noteTone: "strong" },
@@ -100,18 +100,13 @@ export const homeContentEn: HomeContent = {
     ],
   },
   trustStats: {
-    label: "Partner properties using WOOJOO STAY",
+    label: "WOOJOO STAY at a glance",
     items: [
-      {
-        value: 125,
-        unit: "+",
-        label: "Partner properties using WOOJOO STAY",
-        description: "Lodging businesses nationwide are on board",
-      },
+      { value: 4, unit: "", label: "Lodging types supported", description: "Hotel · Motel · Pension · Guesthouse" },
       {
         value: 9,
         unit: "",
-        label: "Connected booking channels",
+        label: "Booking channels being connected",
         description: "Yanolja · Yeogi Eottae · Agoda · Naver · Trip.com · Hotels.com · ONDA · Kkulstay · Ddnayo.com",
       },
       {
@@ -127,7 +122,7 @@ export const homeContentEn: HomeContent = {
         description: "Replies ready for new reviews around the clock",
       },
     ],
-    note: "* Partner count as of October 2026",
+    note: "※ Automatic channel sync is being arranged with each platform. Until then, reviews and sales can be added by hand.",
   },
   aiReview: {
     eyebrow: "SERVICE 01",
@@ -149,7 +144,7 @@ export const homeContentEn: HomeContent = {
     ],
     panel: {
       title: "WOOJOO STAY AI Review Manager",
-      status: "AI ON",
+      status: "SAMPLE",
       tabs: [
         { label: "All 84", active: true },
         { label: "Unanswered 8" },
@@ -453,7 +448,7 @@ export const homeContentEn: HomeContent = {
     propertyTypes: { hotel: "Hotel", motel: "Motel", pension: "Pension", guesthouse: "Guesthouse", other: "Other" },
     optional: "optional",
     consent:
-      "I agree that my name, phone and email are collected to answer this inquiry and deleted one year after it is closed.",
+      "I agree that my name, phone, email (optional) and property details are collected to answer this inquiry and deleted one year after it is closed. Without consent the inquiry can't be sent.",
     submit: "Send",
     sending: "Sending…",
     close: "Close",
@@ -466,5 +461,9 @@ export const homeContentEn: HomeContent = {
     slogan: "Start with guest reviews, bring every part of hotel management into one orbit.",
     keywords: "AI · DATA · FINANCE · OPERATION",
     copyright: "WOOJOO STAY. All rights reserved.",
+    legal: [
+      { label: "Terms of Service", href: "/app/terms" },
+      { label: "Privacy Policy", href: "/app/privacy" },
+    ],
   },
 };

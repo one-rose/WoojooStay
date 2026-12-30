@@ -860,3 +860,28 @@ export async function pinNoteAction(noteId: string, pinned: boolean) {
 export async function removeNoteAction(noteId: string) {
   return act((api, pid) => api.removeOpsNote(pid, noteId));
 }
+
+/* ── 내 계정 — 혜택 알림 · 탈퇴 ── */
+
+export async function setMarketingAction(agree: boolean): Promise<ActionResult> {
+  const { api } = await authed();
+  try {
+    await api.setMarketing(agree);
+    return { ok: true, data: undefined };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** 탈퇴 — API 가 계정을 지우면 이 브라우저의 로그인 쿠키도 지운다 */
+export async function withdrawAction(input: { confirm: string; password?: string }): Promise<ActionResult> {
+  const { api } = await authed();
+  try {
+    await api.withdraw(input.confirm, input.password);
+  } catch (e) {
+    return fail(e);
+  }
+  const jar = await cookies();
+  for (const name of Object.values(COOKIE)) jar.delete(name);
+  return { ok: true, data: undefined };
+}

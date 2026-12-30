@@ -12,6 +12,7 @@ import {
   readNoteAction,
   setRoomStatusAction,
   undoClockOutAction,
+  withdrawAction,
 } from "../../_lib/actions";
 import { isMyProperty, readSession, redirectToPick } from "../../_lib/session";
 
@@ -87,6 +88,7 @@ async function Me() {
     message = e.message;
   }
   const ops: OpsData | null = await opsLoad;
+  const me = await api.me().catch(() => null);
   return (
     <StaffMeScreen
       data={data}
@@ -95,6 +97,7 @@ async function Me() {
       requestClock={clockRequestAction}
       undoOut={undoClockOutAction}
       logoutPath="/app/session/logout"
+      account={{ hasPassword: me?.hasPassword !== false, withdraw: withdrawAction }}
       ops={ops}
       opsActions={{ setRoomStatus: setRoomStatusAction, readNote: readNoteAction, addNote: addNoteAction }}
     />

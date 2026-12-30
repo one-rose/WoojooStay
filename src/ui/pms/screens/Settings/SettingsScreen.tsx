@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type {
+  AccountActions,
+  MyAccount,
   AccountMember,
   AccountRole,
   ActionResult,
@@ -29,6 +31,7 @@ import {
   Switch,
   TableWrap,
 } from "../../components";
+import { MyAccountSection } from "../Account/MyAccountSection";
 import { SETTINGS_SECTIONS, type SettingsSection } from "./sections";
 import { openTossCardAuth } from "./toss-billing";
 import "./settings.css";
@@ -44,6 +47,9 @@ interface SettingsScreenProps {
   cardAuth?: { clientKey: string; customerKey: string };
   /** 카드 등록 창에서 돌아온 결과 (?card=ok · ?cardError=…) */
   cardResult?: { ok: boolean; message: string };
+  /** 내 계정 (section="me") */
+  account?: MyAccount;
+  accountActions?: AccountActions;
   /** 지금 업장에서 내 역할 — 매니저는 업장 정보 읽기 전용 · 채널 연결/끊기 · 초대/권한 · 구독·결제 불가 */
   role?: "owner" | "manager";
   /** 채널 연동에서 강조할 채널 (?channel=) */
@@ -85,6 +91,8 @@ export function SettingsScreen({
   role = "owner",
   focusChannel,
   otherProperties = [],
+  account,
+  accountActions,
 }: SettingsScreenProps) {
   // 모바일에서 메뉴가 가로로 스크롤되므로 지금 메뉴가 보이게 맞춘다
   const nav = useRef<HTMLElement>(null);
@@ -128,6 +136,7 @@ export function SettingsScreen({
           {section === "channels" && (
             <ChannelsSection channels={channels} actions={actions} owner={role === "owner"} focus={focusChannel} />
           )}
+          {section === "me" && account && <MyAccountSection account={account} actions={accountActions} />}
           {section === "accounts" && <AccountsSection data={data} actions={actions} owner={role === "owner"} />}
           {section === "notifications" && (
             <NotificationsSection data={data} actions={actions} otherProperties={otherProperties} />
@@ -1242,7 +1251,10 @@ function BillingSection({
             </>
           }
         >
-          <p className="se-sub">필요하면 언제든 이 화면에서 다시 켤 수 있어요.</p>
+          <p className="se-sub">
+            다음 결제일부터 청구되지 않고, 이미 결제한 기간은 끝날 때까지 쓸 수 있어요. 필요하면 언제든 이 화면에서 다시
+            켤 수 있어요.
+          </p>
         </Modal>
       )}
       <Card
@@ -1263,6 +1275,13 @@ function BillingSection({
         </p>
         <p className="se-sub">
           결제 3일 전에 알려드려요. 실패하면 1·3·5일째 다시 시도하고, 그래도 안 되면 기능이 제한돼요.
+        </p>
+        <p className="se-sub">
+          카드를 등록하면 켜 둔 서비스가 매월 같은 날 자동 결제돼요. 해지는 언제든 할 수 있고 다음 결제일부터 청구되지
+          않아요. 결제한 날부터 7일 안에 그 기간 서비스를 쓰지 않았다면 전액 환불해요.{" "}
+          <Link href="/app/terms#s9" className="se-link">
+            환불 기준 자세히
+          </Link>
         </p>
       </Card>
       <Card title="결제 내역" flush>

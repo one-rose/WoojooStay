@@ -325,6 +325,21 @@ export interface ExpenseActions {
 }
 
 /** 설정 (F0-02 · F0-03 · F0-08 · F0-09 · F0-13) */
+/** 내 계정 (설정 > 내 계정 · 직원 화면) */
+export interface MyAccount {
+  name: string;
+  phone: string;
+  marketing: boolean;
+  /** 비밀번호가 있는 계정 — 탈퇴 때 비밀번호를 묻는다 */
+  hasPassword: boolean;
+}
+
+export interface AccountActions {
+  setMarketing: (agree: boolean) => Promise<ActionResult>;
+  /** 성공하면 로그아웃까지 끝난 상태 */
+  withdraw: (input: { confirm: string; password?: string }) => Promise<ActionResult>;
+}
+
 export interface SettingsActions {
   saveProperty: (input: {
     name: string;

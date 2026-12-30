@@ -618,3 +618,11 @@
   font-size: 13px;
   opacity: 0.9;
 }
+
+/* 출퇴근 위치 안내 */
+.sm-clock__privacy {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--pm-muted);
+}

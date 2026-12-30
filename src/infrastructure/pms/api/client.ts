@@ -45,6 +45,10 @@ export interface ApiPilot {
 }
 
 export interface ApiMe extends ApiUser {
+  /** 혜택·이벤트 알림 받기 동의 */
+  marketing?: boolean;
+  /** 비밀번호가 있는 계정 (소셜로만 가입하면 false) */
+  hasPassword?: boolean;
   properties: {
     id: string;
     name: string;
@@ -777,6 +781,13 @@ export class PmsApiClient {
   }
   me() {
     return this.call<ApiMe>("GET", "/auth/me");
+  }
+  setMarketing(agree: boolean) {
+    return this.call<{ marketing: boolean }>("PATCH", "/auth/me/marketing", { agree });
+  }
+  /** 회원 탈퇴 — 계정·개인정보를 바로 지운다 */
+  withdraw(confirm: string, password?: string) {
+    return this.call<void>("POST", "/auth/withdraw", { confirm, ...(password ? { password } : {}) });
   }
   /** 여러 업장 통합 현황 — 내가 사장님·매니저인 업장 전부 */
   portfolio(period?: "today" | "yesterday" | "week") {

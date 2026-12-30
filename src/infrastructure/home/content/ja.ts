@@ -54,7 +54,7 @@ export const homeContentJa: HomeContent = {
     secondaryCta: { label: "サービスを見る", href: "#service" },
     dashboard: {
       brand: "WOOJOO STAY",
-      liveLabel: "LIVE DATA",
+      liveLabel: "サンプル画面",
       kpis: [
         { label: "本日の予約売上", value: { amount: 4820000 }, note: "前日比 +12.4%", noteTone: "strong" },
         { label: "未返信レビュー", value: { count: 8, unit: "件" }, note: "AI返信を作成可能", noteTone: "strong" },
@@ -100,9 +100,14 @@ export const homeContentJa: HomeContent = {
     ],
   },
   trustStats: {
-    label: "WOOJOO STAY 導入加盟店",
+    label: "WOOJOO STAY の概要",
     items: [
-      { value: 125, unit: "店舗", label: "WOOJOO STAY 導入加盟店", description: "全国の宿泊施設が利用しています" },
+      {
+        value: 4,
+        unit: "種類",
+        label: "対応する宿泊タイプ",
+        description: "ホテル · モーテル · ペンション · ゲストハウス",
+      },
       {
         value: 9,
         unit: "",
@@ -117,7 +122,7 @@ export const homeContentJa: HomeContent = {
       },
       { value: 24, unit: "時間", label: "AIレビュー対応", description: "新着レビューに休まず返信を準備" },
     ],
-    note: "※ 加盟店数は2026年10月時点",
+    note: "※ 予約チャネルの自動連携は各社と協議中です。",
   },
   aiReview: {
     eyebrow: "SERVICE 01",
@@ -133,7 +138,7 @@ export const homeContentJa: HomeContent = {
     ],
     panel: {
       title: "WOOJOO STAY AIレビュー管理",
-      status: "AI ON",
+      status: "サンプル",
       tabs: [
         { label: "すべて 84", active: true },
         { label: "未返信 8" },
@@ -435,7 +440,8 @@ export const homeContentJa: HomeContent = {
       other: "その他",
     },
     optional: "任意",
-    consent: "お問い合わせ対応のため、お名前・電話番号・メールを収集し、対応終了から1年後に削除することに同意します。",
+    consent:
+      "お問い合わせ対応のため、お名前・電話番号・メール(任意)・宿泊施設情報を収集し、対応終了から1年後に削除することに同意します。同意しない場合は送信できません。",
     submit: "送信する",
     sending: "送信中…",
     close: "閉じる",
@@ -448,5 +454,9 @@ export const homeContentJa: HomeContent = {
     slogan: "お客様のレビューから始め、宿泊業のすべての経営をひとつの軌道に。",
     keywords: "AI · DATA · FINANCE · OPERATION",
     copyright: "WOOJOO STAY. All rights reserved.",
+    legal: [
+      { label: "利用規約", href: "/app/terms" },
+      { label: "個人情報処理方針", href: "/app/privacy" },
+    ],
   },
 };

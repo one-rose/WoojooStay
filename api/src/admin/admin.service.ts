@@ -249,6 +249,13 @@ export class AdminService {
     return r.count;
   }
 
+  /** 휴대폰 인증 기록은 30일 뒤 지운다 (하루 문자 한도는 하루치만 보면 된다) */
+  async purgeOldVerifications(now = new Date()) {
+    const before = new Date(now.getTime() - 30 * 86_400_000);
+    const r = await this.prisma.phoneVerification.deleteMany({ where: { createdAt: { lt: before } } });
+    return r.count;
+  }
+
   async listInquiries(status?: InquiryStatus) {
     const rows = await this.prisma.inquiry.findMany({
       where: status ? { status } : {},

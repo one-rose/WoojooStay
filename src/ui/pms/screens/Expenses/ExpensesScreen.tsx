@@ -611,6 +611,7 @@ function ReceiptPanel({
               : "휴대폰에서는 촬영하거나 앨범에서 고를 수 있어요. JPG, PNG, PDF (10MB까지)"}
           </span>
         </button>
+        <p className="ex-ai">영수증은 AI가 읽어요. 읽은 내용이 맞는지 확인한 뒤 등록해 주세요.</p>
         {error && (
           <p className="pm-error" role="alert">
             {error}

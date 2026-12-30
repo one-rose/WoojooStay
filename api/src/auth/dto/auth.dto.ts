@@ -92,6 +92,24 @@ export class RefreshDto {
   refreshToken: string;
 }
 
+export class MarketingDto {
+  @ApiProperty()
+  @IsBoolean()
+  agree: boolean;
+}
+
+/** 회원 탈퇴 — '탈퇴' 를 직접 입력, 비밀번호가 있는 계정은 비밀번호도 */
+export class WithdrawDto {
+  @ApiProperty({ example: '탈퇴' })
+  @IsString()
+  confirm: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  password?: string;
+}
+
 export class ResetPasswordDto {
   @ApiProperty()
   @IsString()

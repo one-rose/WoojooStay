@@ -54,7 +54,7 @@ export const homeContentKo: HomeContent = {
     secondaryCta: { label: "서비스 보기", href: "#service" },
     dashboard: {
       brand: "WOOJOO STAY",
-      liveLabel: "LIVE DATA",
+      liveLabel: "예시 화면",
       kpis: [
         { label: "오늘 예약매출", value: { amount: 4820000 }, note: "어제 대비 +12.4%", noteTone: "strong" },
         { label: "고객 리뷰 미답변", value: { count: 8, unit: "건" }, note: "AI 답글 생성 가능", noteTone: "strong" },
@@ -100,13 +100,13 @@ export const homeContentKo: HomeContent = {
     ],
   },
   trustStats: {
-    label: "우주스테이 이용 가맹점",
+    label: "우주스테이 한눈에 보기",
     items: [
-      { value: 125, unit: "곳", label: "우주스테이 이용 가맹점", description: "전국 숙박업소가 함께하고 있어요" },
+      { value: 4, unit: "가지", label: "지원 숙박 유형", description: "호텔 · 모텔 · 펜션 · 게스트하우스" },
       {
         value: 9,
         unit: "개",
-        label: "연동 숙박 예약 채널",
+        label: "연동을 준비 중인 예약 채널",
         description: "야놀자 · 여기어때 · 아고다 · 네이버 · 트립닷컴 · 호텔스닷컴 · 온다 · 꿀스테이 · 떠나요닷컴",
       },
       {
@@ -117,7 +117,7 @@ export const homeContentKo: HomeContent = {
       },
       { value: 24, unit: "시간", label: "AI 고객 리뷰 응대", description: "새 고객 리뷰에 쉬지 않고 답변 준비" },
     ],
-    note: "※ 가맹점 수 2026년 10월 기준",
+    note: "※ 예약 채널 자동 연동은 채널사와 협의 중이에요. 그동안은 리뷰 · 매출을 직접 올려 쓸 수 있어요.",
   },
   aiReview: {
     eyebrow: "SERVICE 01",
@@ -133,7 +133,7 @@ export const homeContentKo: HomeContent = {
     ],
     panel: {
       title: "우주스테이 AI 고객 리뷰 관리",
-      status: "AI ON",
+      status: "예시",
       tabs: [{ label: "전체 84", active: true }, { label: "미답변 8" }, { label: "긍정 61" }, { label: "개선요청 15" }],
       ratingLabel: "별점",
       photoAlt: "고객 리뷰 첨부 사진",
@@ -415,7 +415,8 @@ export const homeContentKo: HomeContent = {
     },
     propertyTypes: { hotel: "호텔", motel: "모텔", pension: "펜션", guesthouse: "게스트하우스", other: "기타" },
     optional: "선택",
-    consent: "문의 응대를 위해 이름·연락처·이메일을 수집하고, 상담이 끝나면 1년 뒤 지우는 데 동의합니다.",
+    consent:
+      "문의 응대를 위해 이름·연락처·이메일(선택)·숙소 정보를 받고, 처리가 끝나면 1년 뒤 지우는 데 동의합니다. 동의하지 않으면 문의를 보낼 수 없어요.",
     submit: "문의 보내기",
     sending: "보내는 중…",
     close: "닫기",
@@ -428,5 +429,9 @@ export const homeContentKo: HomeContent = {
     slogan: "고객 리뷰에서 시작해, 숙박업의 모든 경영을 한 궤도에.",
     keywords: "AI · DATA · FINANCE · OPERATION",
     copyright: "WOOJOO STAY. All rights reserved.",
+    legal: [
+      { label: "이용약관", href: "/app/terms" },
+      { label: "개인정보 처리방침", href: "/app/privacy" },
+    ],
   },
 };

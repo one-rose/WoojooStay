@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   SHIFT_TIME,
+  type AccountActions,
   type ClockAction,
   type ClockLocation,
   type ClockRequestAction,
@@ -16,6 +17,7 @@ import {
 import { cx, formatHours, formatNumber, weekdayKo } from "@/shared";
 import { Logo } from "@/ui/brand";
 import { Icon, DemoBar } from "../../components";
+import { AccountFooter } from "../Account/AccountFooter";
 import { StaffOpsPanel } from "./StaffOpsPanel";
 import "./staff-me.css";
 
@@ -70,6 +72,7 @@ export function StaffMeScreen({
   opsActions,
   undoOut,
   requestClock,
+  account,
 }: {
   data: StaffMeData | null;
   clock?: ClockAction;
@@ -83,6 +86,8 @@ export function StaffMeScreen({
   opsActions?: Pick<OpsActions, "setRoomStatus" | "readNote" | "addNote">;
   /** data 가 없을 때 안내 (직원 명단에 없음 등) */
   message?: string;
+  /** 맨 아래 약관 · 탈퇴 (없으면 체험 모드 — 탈퇴는 안내만) */
+  account?: { hasPassword: boolean; withdraw?: AccountActions["withdraw"] };
 }) {
   if (!data)
     return (
@@ -107,6 +112,7 @@ export function StaffMeScreen({
         opsActions={opsActions}
         undoOut={undoOut}
         requestClock={requestClock}
+        account={account}
       />
     </>
   );
@@ -120,6 +126,7 @@ function Body({
   opsActions,
   undoOut,
   requestClock,
+  account,
 }: {
   data: StaffMeData;
   clock?: ClockAction;
@@ -128,6 +135,7 @@ function Body({
   ops?: OpsData | null;
   opsActions?: Pick<OpsActions, "setRoomStatus" | "readNote" | "addNote">;
   undoOut?: UndoClockOutAction;
+  account?: { hasPassword: boolean; withdraw?: AccountActions["withdraw"] };
 }) {
   const router = useRouter();
   const time = useClock();
@@ -273,6 +281,9 @@ function Body({
           {pending ? "기록 중…" : label}
         </button>
         <p className="sm-clock__log num">{log}</p>
+        <p className="sm-clock__privacy">
+          누르는 순간 위치를 한 번 확인해 업장 근처인지만 봐요. 위치는 저장하지 않아요.
+        </p>
         {left && (
           <p className="sm-clock__left" role="status">
             {left}
@@ -524,6 +535,7 @@ function Body({
           </section>
         </>
       )}
+      <AccountFooter hasPassword={account?.hasPassword ?? true} withdraw={account?.withdraw} />
     </main>
   );
 }

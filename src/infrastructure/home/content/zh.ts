@@ -50,7 +50,7 @@ export const homeContentZh: HomeContent = {
     secondaryCta: { label: "查看服务", href: "#service" },
     dashboard: {
       brand: "WOOJOO STAY",
-      liveLabel: "LIVE DATA",
+      liveLabel: "示例画面",
       kpis: [
         { label: "今日预订销售额", value: { amount: 4820000 }, note: "较昨日 +12.4%", noteTone: "strong" },
         { label: "未回复评价", value: { count: 8, unit: "条" }, note: "可生成AI回复", noteTone: "strong" },
@@ -96,9 +96,9 @@ export const homeContentZh: HomeContent = {
     ],
   },
   trustStats: {
-    label: "使用 WOOJOO STAY 的加盟门店",
+    label: "WOOJOO STAY 一览",
     items: [
-      { value: 125, unit: "家", label: "使用 WOOJOO STAY 的加盟门店", description: "全国住宿门店正在使用" },
+      { value: 4, unit: "种", label: "支持的住宿类型", description: "酒店 · 汽车旅馆 · 民宿 · 青年旅舍" },
       {
         value: 9,
         unit: "个",
@@ -108,7 +108,7 @@ export const homeContentZh: HomeContent = {
       { value: 5, unit: "项", label: "一体连接的服务", description: "评价·销售预订·金融·兼职·支出" },
       { value: 24, unit: "小时", label: "AI评价回复", description: "全天候为新评价准备回复" },
     ],
-    note: "※ 加盟门店数截至2026年10月",
+    note: "※ 预订渠道自动对接正在与各平台协商中。",
   },
   aiReview: {
     eyebrow: "SERVICE 01",
@@ -124,7 +124,7 @@ export const homeContentZh: HomeContent = {
     ],
     panel: {
       title: "WOOJOO STAY AI评价管理",
-      status: "AI ON",
+      status: "示例",
       tabs: [{ label: "全部 84", active: true }, { label: "未回复 8" }, { label: "好评 61" }, { label: "改进建议 15" }],
       ratingLabel: "评分",
       photoAlt: "评价附图",
@@ -373,7 +373,7 @@ export const homeContentZh: HomeContent = {
     },
     propertyTypes: { hotel: "酒店", motel: "汽车旅馆", pension: "民宿", guesthouse: "青年旅舍", other: "其他" },
     optional: "选填",
-    consent: "我同意为回复咨询收集姓名、电话和邮箱，并在咨询结束一年后删除。",
+    consent: "我同意为回复咨询收集姓名、电话、邮箱(选填)和住宿信息，并在处理结束一年后删除。不同意则无法提交。",
     submit: "提交",
     sending: "提交中…",
     close: "关闭",
@@ -386,5 +386,9 @@ export const homeContentZh: HomeContent = {
     slogan: "从顾客评价开始，让住宿业的全部经营汇入同一轨道。",
     keywords: "AI · DATA · FINANCE · OPERATION",
     copyright: "WOOJOO STAY. All rights reserved.",
+    legal: [
+      { label: "服务条款", href: "/app/terms" },
+      { label: "个人信息处理方针", href: "/app/privacy" },
+    ],
   },
 };

@@ -71,6 +71,8 @@ export interface SiteFooterContent {
   slogan: string;
   keywords: string;
   copyright: string;
+  /** 이용약관 · 개인정보 처리방침 링크 (맨 아래 한 줄) */
+  legal: readonly Link[];
 }
 
 /** 도입·파트너 문의 창 (F0-16) — 헤더·푸터의 문의 버튼으로 연다 */

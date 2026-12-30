@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { AdminService } from './admin.service.js';
 
-/** 매일 새벽 4시(KST) — 보관 기간이 지난 문의 삭제 */
+/** 매일 새벽 4시(KST) — 보관 기간이 지난 문의 · 휴대폰 인증 기록 삭제 (개인정보 처리방침 2번) */
 @Injectable()
 export class AdminScheduler {
   private readonly logger = new Logger('Admin');
@@ -13,5 +13,7 @@ export class AdminScheduler {
   async purge() {
     const n = await this.admin.purgeOldInquiries();
     if (n) this.logger.log(`보관 기간이 지난 문의 ${n}건 삭제`);
+    const v = await this.admin.purgeOldVerifications();
+    if (v) this.logger.log(`30일 지난 휴대폰 인증 기록 ${v}건 삭제`);
   }
 }

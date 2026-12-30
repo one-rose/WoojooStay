@@ -271,6 +271,37 @@ export class AuthService {
    * properties[].pilot — 실증 업장이면 묶음·시작일·끝나는 날 (PO-11), features.rates — 요금·재고 메뉴를 보일지.
    * trialDays — 새 업장 무료 체험 일수 (온보딩·구독 문구용, PO-09).
    */
+  /** 혜택·이벤트 알림(광고성 정보) 받기 — 켜고 끈 시각을 남긴다 */
+  async setMarketing(userId: string, agree: boolean) {
+    await this.prisma.user.update({ where: { id: userId }, data: { marketingAgreedAt: agree ? new Date() : null } });
+    return { marketing: agree };
+  }
+
+  /**
+   * 회원 탈퇴 — 계정과 함께 휴대폰 번호·이름·이메일·소셜 연결·로그인 기록·알림·기기 정보를 바로 지운다.
+   * 업장 기록(매출·결제·직원 명부 등)은 업장 것이라 남는다 (게시한 답글·메모의 작성자 칸만 비움).
+   * 혼자 사장님인 업장이 있으면 먼저 정리해야 한다 (업장이 주인 없이 남지 않게).
+   */
+  async withdraw(userId: string, dto: { confirm: string; password?: string }) {
+    if (dto.confirm.trim() !== '탈퇴') throw Errors.badInput("'탈퇴'를 정확히 입력해 주세요.");
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.passwordHash) {
+      const ok = dto.password ? await bcrypt.compare(dto.password, user.passwordHash) : false;
+      if (!ok) throw Errors.badCredentials();
+    }
+    const owned = await this.prisma.membership.findMany({
+      where: { userId, role: 'OWNER' },
+      select: { propertyId: true, property: { select: { name: true } } },
+    });
+    const sole: string[] = [];
+    for (const m of owned) {
+      const owners = await this.prisma.membership.count({ where: { propertyId: m.propertyId, role: 'OWNER' } });
+      if (owners <= 1) sole.push(m.property.name);
+    }
+    if (sole.length) throw Errors.soleOwner(sole);
+    await this.prisma.user.delete({ where: { id: userId } });
+  }
+
   async me(userId: string) {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -285,6 +316,10 @@ export class AuthService {
     });
     return {
       ...this.publicUser(user),
+      /** 혜택·이벤트 알림 받기 동의 (광고성 정보 — 설정에서 끌 수 있다) */
+      marketing: Boolean(user.marketingAgreedAt),
+      /** 비밀번호가 있는 계정인가 (소셜로만 가입하면 없음 — 탈퇴 때 비밀번호를 묻지 않는다) */
+      hasPassword: Boolean(user.passwordHash),
       trialDays: this.config.get('TRIAL_DAYS', { infer: true }) ?? 30,
       properties: user.memberships.map((m) => {
         const pilot = pilotInfo(m.property, today);
