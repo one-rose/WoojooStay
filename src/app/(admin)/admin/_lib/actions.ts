@@ -52,9 +52,13 @@ async function guard<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function adminLoginAction(loginId: string, password: string): Promise<ActionResult<{ next: string }>> {
+export async function adminLoginAction(
+  loginId: string,
+  password: string,
+  otp?: string,
+): Promise<ActionResult<{ next: string }>> {
   try {
-    const r = await pmsApi().adminLogin(loginId, password);
+    const r = await pmsApi().adminLogin(loginId, password, otp);
     (await cookies()).set(ADMIN_COOKIE, r.accessToken, adminCookieOptions(r.expiresIn - 60));
     return { ok: true, data: { next: "/admin" } };
   } catch (e) {
@@ -233,6 +237,66 @@ export async function setOperatorActiveAction(id: string, active: boolean): Prom
   try {
     await guard(() => client.adminSetActive(id, active));
     revalidatePath("/admin/operators");
+    return { ok: true, data: undefined };
+  } catch (e) {
+    unstable_rethrow(e);
+    return fail(e);
+  }
+}
+
+/* ─── 2단계 인증 · 문자 기록 · 서버 오류 ───────────────── */
+
+export async function otpSetupAction(): Promise<ActionResult<{ secret: string; url: string }>> {
+  const client = await api();
+  try {
+    return { ok: true, data: await guard(() => client.adminOtpSetup()) };
+  } catch (e) {
+    unstable_rethrow(e);
+    return fail(e);
+  }
+}
+
+export async function otpEnableAction(code: string): Promise<ActionResult> {
+  const client = await api();
+  try {
+    await guard(() => client.adminOtpEnable(code));
+    revalidatePath("/admin/operators");
+    return { ok: true, data: undefined };
+  } catch (e) {
+    unstable_rethrow(e);
+    return fail(e);
+  }
+}
+
+export async function otpDisableAction(password: string, code: string): Promise<ActionResult> {
+  const client = await api();
+  try {
+    await guard(() => client.adminOtpDisable(password, code));
+    revalidatePath("/admin/operators");
+    return { ok: true, data: undefined };
+  } catch (e) {
+    unstable_rethrow(e);
+    return fail(e);
+  }
+}
+
+export async function resetOperatorOtpAction(id: string): Promise<ActionResult> {
+  const client = await api();
+  try {
+    await guard(() => client.adminResetOtp(id));
+    revalidatePath("/admin/operators");
+    return { ok: true, data: undefined };
+  } catch (e) {
+    unstable_rethrow(e);
+    return fail(e);
+  }
+}
+
+export async function resolveErrorAction(id: string): Promise<ActionResult> {
+  const client = await api();
+  try {
+    await guard(() => client.adminResolveError(id));
+    revalidatePath("/admin/errors");
     return { ok: true, data: undefined };
   } catch (e) {
     unstable_rethrow(e);

@@ -3,7 +3,9 @@ import type {
   AdminAudit,
   AdminBilling,
   AdminDashboard,
+  AdminErrorIssue,
   AdminOperatorRow,
+  AdminSmsLog,
   AdminUsers,
 } from "@/core";
 import { kstMinute } from "./admin-pilot";
@@ -13,7 +15,9 @@ import type {
   ApiAdminAudit,
   ApiAdminBilling,
   ApiAdminDashboard,
+  ApiAdminSms,
   ApiAdminUsers,
+  ApiErrorIssue,
 } from "./client";
 
 /** 운영자 백오피스 — API 응답을 화면 모양으로 (시각은 한국 시간) */
@@ -102,5 +106,37 @@ export function toAdminOperatorRows(list: (ApiAdmin & { isActive: boolean })[]):
     role: a.role,
     active: a.isActive,
     lastLoginAt: kstMinute(a.lastLoginAt),
+    otpEnabled: Boolean(a.otpEnabled),
+  }));
+}
+
+export function toAdminSmsLog(d: ApiAdminSms): AdminSmsLog {
+  return {
+    today: d.today,
+    days: d.days,
+    items: d.items.map((m) => ({
+      id: m.id,
+      kind: m.kind,
+      channel: m.channel,
+      phoneTail: m.phoneTail,
+      status: m.status,
+      error: m.error,
+      at: kstMinute(m.createdAt) ?? "",
+    })),
+  };
+}
+
+export function toAdminErrors(items: ApiErrorIssue[]): AdminErrorIssue[] {
+  return items.map((e) => ({
+    id: e.id,
+    method: e.method,
+    path: e.path,
+    name: e.name,
+    message: e.message,
+    stack: e.stack,
+    count: e.count,
+    firstAt: kstMinute(e.firstAt) ?? "",
+    lastAt: kstMinute(e.lastAt) ?? "",
+    resolved: Boolean(e.resolvedAt),
   }));
 }

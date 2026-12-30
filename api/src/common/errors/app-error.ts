@@ -186,6 +186,26 @@ export const Errors = {
       'CHANNEL_POST_FAILED',
       `${name}에 답글을 올리지 못했어요. 잠시 뒤 다시 시도해 주세요.`,
     ),
+  smsServiceDailyLimit: () =>
+    new AppError(
+      HttpStatus.TOO_MANY_REQUESTS,
+      'SMS_SERVICE_DAILY_LIMIT',
+      '지금은 문자를 보낼 수 없어요. 잠시 뒤에 다시 해 주세요.',
+    ),
+  adminLocked: () =>
+    new AppError(
+      HttpStatus.TOO_MANY_REQUESTS,
+      'ADMIN_LOCKED',
+      '여러 번 틀려서 15분 동안 로그인이 막혔어요. 잠시 뒤에 다시 해 주세요.',
+    ),
+  loginLocked: () =>
+    new AppError(
+      HttpStatus.TOO_MANY_REQUESTS,
+      'LOGIN_LOCKED',
+      '비밀번호를 여러 번 틀려서 15분 동안 로그인이 막혔어요. 비밀번호 찾기로 바꾸면 바로 풀려요.',
+    ),
+  otpRequired: () => new AppError(HttpStatus.UNAUTHORIZED, 'OTP_REQUIRED', '인증 앱의 6자리 코드를 입력해 주세요.'),
+  otpInvalid: () => new AppError(HttpStatus.BAD_REQUEST, 'OTP_INVALID', '인증 코드가 맞지 않아요.'),
   inviteSmsDailyLimit: () =>
     new AppError(HttpStatus.TOO_MANY_REQUESTS, 'INVITE_SMS_DAILY_LIMIT', '오늘 보낼 수 있는 초대 문자를 다 썼어요.'),
   bizNoTaken: () =>

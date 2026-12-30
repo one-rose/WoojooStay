@@ -44,6 +44,9 @@ const TABS: readonly { id: ReviewTab; label: string }[] = [
   { id: "improve", label: "개선요청" },
 ];
 
+/** 목록 한 번에 보여 줄 리뷰 수 */
+const PAGE_SIZE = 20;
+
 type Sort = "latest" | "low";
 
 interface LocalState {
@@ -183,6 +186,16 @@ export function ReviewsScreen({
   }, [items, tab, channel, sort, local, propertyFilter, stickyId]);
 
   const selected = list.find((r) => r.id === selectedId) ?? list[0] ?? null;
+  /** 목록은 20건씩 — 분류·업장·채널·정렬이 바뀌면 처음 20건으로. 고른 리뷰(J·K 이동 포함)는 항상 보이게 늘린다 */
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const filterKey = `${tab}|${propertyFilter}|${channel}|${sort}`;
+  const [limitKey, setLimitKey] = useState(filterKey);
+  if (limitKey !== filterKey) {
+    setLimitKey(filterKey);
+    setLimit(PAGE_SIZE);
+  }
+  const shownCount = Math.max(limit, selected ? list.indexOf(selected) + 1 : 0);
+  const shown = list.slice(0, shownCount);
 
   const select = (id: string) => {
     if (id !== stickyId) setStickyId(null);
@@ -485,7 +498,7 @@ export function ReviewsScreen({
               )}
             </li>
           )}
-          {list.map((r) => {
+          {shown.map((r) => {
             const answered = isAnswered(r);
             return (
               <li key={r.id}>
@@ -520,6 +533,14 @@ export function ReviewsScreen({
               </li>
             );
           })}
+          {list.length > shownCount && (
+            <li className="rv-more">
+              <button type="button" onClick={() => setLimit(shownCount + PAGE_SIZE)}>
+                <Icon name="chevronDown" size={14} /> 20건 더 보기
+                <span className="num">남은 {list.length - shownCount}건</span>
+              </button>
+            </li>
+          )}
         </ul>
 
         {selected && (

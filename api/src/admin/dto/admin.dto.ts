@@ -39,6 +39,25 @@ export class AdminLoginDto {
   @MinLength(1)
   @MaxLength(64)
   password: string;
+
+  @ApiProperty({ required: false, description: '2단계 인증을 켠 운영자 — 인증 앱 6자리' })
+  @IsOptional()
+  @Matches(/^\d{6}$/, { message: '인증 코드 6자리를 입력해 주세요.' })
+  otp?: string;
+}
+
+export class OtpCodeDto {
+  @ApiProperty()
+  @Matches(/^\d{6}$/, { message: '인증 코드 6자리를 입력해 주세요.' })
+  code: string;
+}
+
+export class OtpDisableDto extends OtpCodeDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  password: string;
 }
 
 export class CreateAdminDto {
@@ -208,4 +227,24 @@ export class AuditQuery {
   @IsOptional()
   @IsISO8601()
   before?: string;
+}
+
+export class SmsLogQueryDto {
+  @ApiPropertyOptional({ description: '최근 며칠 (1~90, 기본 7)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(90)
+  days?: number;
+
+  @ApiPropertyOptional({ enum: ['VERIFY', 'INVITE', 'CONTRACT', 'PAYROLL', 'ALERT'] })
+  @IsOptional()
+  @IsIn(['VERIFY', 'INVITE', 'CONTRACT', 'PAYROLL', 'ALERT'])
+  kind?: string;
+
+  @ApiPropertyOptional({ enum: ['SENT', 'FAILED', 'BLOCKED'] })
+  @IsOptional()
+  @IsIn(['SENT', 'FAILED', 'BLOCKED'])
+  status?: string;
 }

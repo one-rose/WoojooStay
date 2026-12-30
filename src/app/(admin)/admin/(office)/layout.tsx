@@ -20,6 +20,7 @@ async function Frame({ children }: { children: React.ReactNode }) {
       me={{ name: me.name, loginId: me.loginId, role: me.role }}
       logoutPath="/admin/logout"
       support={ov.syncIssues + ov.newInquiries}
+      errors={ov.serverErrors ?? 0}
     >
       {children}
     </AdminShell>

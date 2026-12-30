@@ -27,7 +27,9 @@ async function bootstrap() {
     .setVersion('0.1.0')
     .addBearerAuth()
     .build();
-  SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, doc));
+  // API 설명서는 운영 서버에서 막는다 (취약점 점검 — 내부 경로 노출). 필요하면 API_DOCS=true
+  if (config.get('NODE_ENV', { infer: true }) !== 'production' || process.env.API_DOCS === 'true')
+    SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, doc));
   await app.listen(process.env.PORT ?? 4000);
 }
 await bootstrap();

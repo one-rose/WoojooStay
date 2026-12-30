@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Errors } from '../common/errors/app-error.js';
 import { addDaysIso, dateOnly, kstDate } from '../common/utils/dates.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { smsUsageToday } from '../sms/sms-guard.js';
 import { ACTIVATION_LABEL, ACTIVATION_STEPS, PilotService } from './pilot.service.js';
 
 const WEEKS = 12;
@@ -27,6 +30,7 @@ export class AdminOfficeService {
     private readonly prisma: PrismaService,
     private readonly pilot: PilotService,
     private readonly notifications: NotificationsService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   // ─── 대시보드 ──────────────────────────────────────────
@@ -82,6 +86,10 @@ export class AdminOfficeService {
       this.prisma.property.findMany({ select: { id: true } }),
       this.pilot.attention(now),
     ]);
+    const [serverErrors, sms] = await Promise.all([
+      this.prisma.errorIssue.count({ where: { resolvedAt: null } }),
+      smsUsageToday(this.prisma, this.config.get('SMS_GLOBAL_DAILY_LIMIT', { infer: true })),
+    ]);
 
     // 업장별 구독 상태 — 유료(하나라도 ACTIVE) · 체험만 · 연체
     const byProp = new Map<string, Set<string>>();
@@ -131,8 +139,68 @@ export class AdminOfficeService {
         newInquiries,
         failedPayments,
         trialsEnding: trialsEnding.length,
+        serverErrors,
+        smsNearLimit: sms.sent >= sms.reserveFrom,
       },
     };
+  }
+
+  // ─── 문자 발송 기록 · 서버 오류 ─────────────────────────
+  /** 문자 발송 기록 — 최근 n일 (기본 7일), 종류·결과로 거르기. 번호는 끝 4자리만 있다 */
+  async smsLog(q: { days?: number; kind?: string; status?: string }) {
+    const days = Math.min(Math.max(q.days ?? 7, 1), 90);
+    const since = new Date(`${addDaysIso(kstDate(), -(days - 1))}T00:00:00+09:00`);
+    const where: Prisma.SmsMessageWhereInput = {
+      createdAt: { gte: since },
+      ...(q.kind ? { kind: q.kind } : {}),
+      ...(q.status ? { status: q.status } : {}),
+    };
+    const [items, byDay, today] = await Promise.all([
+      this.prisma.smsMessage.findMany({ where, orderBy: { createdAt: 'desc' }, take: 300 }),
+      this.prisma.$queryRaw<{ day: Date; kind: string; status: string; n: bigint }[]>(Prisma.sql`
+        SELECT date_trunc('day', created_at AT TIME ZONE 'Asia/Seoul') AS day, sms_kind AS kind, send_status AS status, COUNT(*)::bigint AS n
+        FROM wj_sms_message WHERE created_at >= ${since} GROUP BY 1, 2, 3`),
+      smsUsageToday(this.prisma, this.config.get('SMS_GLOBAL_DAILY_LIMIT', { infer: true })),
+    ]);
+    const daysList = Array.from({ length: days }, (_, i) => addDaysIso(kstDate(), -(days - 1 - i)));
+    return {
+      today,
+      days: daysList.map((d) => {
+        const rows = byDay.filter((r) => r.day.toISOString().slice(0, 10) === d);
+        const sum = (f: (r: (typeof rows)[number]) => boolean) => rows.filter(f).reduce((a, r) => a + Number(r.n), 0);
+        return {
+          day: d,
+          sent: sum((r) => r.status === 'SENT'),
+          failed: sum((r) => r.status === 'FAILED'),
+          blocked: sum((r) => r.status === 'BLOCKED'),
+        };
+      }),
+      items: items.map((m) => ({
+        id: m.id,
+        kind: m.kind,
+        channel: m.channel,
+        phoneTail: m.phoneTail,
+        status: m.status,
+        error: m.error,
+        createdAt: m.createdAt,
+      })),
+    };
+  }
+
+  /** 서버 오류 — 해결 안 된 것 먼저, 최근 난 순 */
+  async errorIssues(showResolved = false) {
+    const items = await this.prisma.errorIssue.findMany({
+      where: showResolved ? {} : { resolvedAt: null },
+      orderBy: [{ lastAt: 'desc' }],
+      take: 200,
+    });
+    return { items };
+  }
+
+  async resolveError(id: string) {
+    const e = await this.prisma.errorIssue.findUnique({ where: { id } });
+    if (!e) throw Errors.notFound('오류');
+    return this.prisma.errorIssue.update({ where: { id }, data: { resolvedAt: new Date() } });
   }
 
   /** 주별 새로 생긴 수 (한국 시간 월요일 기준) */

@@ -43,6 +43,7 @@ export class AdminService {
       monthlyRevenue: mrr.reduce((s, x) => s + x.plan.monthlyPrice, 0),
       syncIssues: issues,
       newInquiries,
+      serverErrors: await this.prisma.errorIssue.count({ where: { resolvedAt: null } }),
     };
   }
 
@@ -256,6 +257,16 @@ export class AdminService {
     return r.count;
   }
 
+  /** 문자 발송 기록 90일 · 해결한 서버 오류 90일 지나면 지운다 */
+  async purgeOpsLogs(now = new Date()) {
+    const before = new Date(now.getTime() - 90 * 86_400_000);
+    const [sms, errors] = await Promise.all([
+      this.prisma.smsMessage.deleteMany({ where: { createdAt: { lt: before } } }),
+      this.prisma.errorIssue.deleteMany({ where: { resolvedAt: { lt: before } } }),
+    ]);
+    return sms.count + errors.count;
+  }
+
   async listInquiries(status?: InquiryStatus) {
     const rows = await this.prisma.inquiry.findMany({
       where: status ? { status } : {},
@@ -288,6 +299,18 @@ export class AdminService {
 
   createAdmin(dto: CreateAdminDto) {
     return createAdminUser(this.prisma, dto);
+  }
+
+  /** 휴대폰을 잃어버린 운영자의 2단계 인증·잠금 풀기 (최고 관리자만) — 다음 로그인 때 다시 켜면 된다 */
+  async resetAdminOtp(id: string, selfId: string) {
+    if (id === selfId) throw Errors.adminSelf();
+    const exists = await this.prisma.adminUser.findUnique({ where: { id } });
+    if (!exists) throw Errors.notFound('운영자');
+    const a = await this.prisma.adminUser.update({
+      where: { id },
+      data: { otpSecret: null, otpEnabledAt: null, failedLogins: 0, lockedUntil: null },
+    });
+    return { ...toAdminView(a), isActive: a.isActive };
   }
 
   async setAdminActive(id: string, selfId: string, isActive: boolean) {

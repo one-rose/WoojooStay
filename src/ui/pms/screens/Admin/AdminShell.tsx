@@ -24,7 +24,7 @@ function useDrawerMode() {
   );
 }
 
-type Item = { href: string; label: string; icon: IconName; count?: "support" };
+type Item = { href: string; label: string; icon: IconName; count?: "support" | "errors" };
 const GROUPS: { label: string; items: Item[] }[] = [
   { label: "한눈에", items: [{ href: "/admin", label: "대시보드", icon: "home" }] },
   {
@@ -40,6 +40,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
     items: [
       { href: "/admin/support", label: "고객 지원", icon: "inbox", count: "support" },
       { href: "/admin/notices", label: "공지 보내기", icon: "bell" },
+      { href: "/admin/sms", label: "문자 발송", icon: "phone" },
       { href: "/admin/pilot", label: "실증 KPI", icon: "compare" },
     ],
   },
@@ -48,6 +49,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
     items: [
       { href: "/admin/operators", label: "운영자", icon: "shield" },
       { href: "/admin/audit", label: "활동 기록", icon: "history" },
+      { href: "/admin/errors", label: "서버 오류", icon: "alert", count: "errors" },
     ],
   },
 ];
@@ -60,12 +62,15 @@ export function AdminShell({
   me,
   logoutPath,
   support = 0,
+  errors = 0,
   children,
 }: {
   me?: AdminData["me"];
   logoutPath?: string;
   /** 고객 지원 메뉴 옆 숫자 — 연동 오류 + 새 문의 */
   support?: number;
+  /** 서버 오류 메뉴 옆 숫자 — 해결 안 된 오류 묶음 */
+  errors?: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -133,6 +138,7 @@ export function AdminShell({
                         {item.count === "support" && support > 0 && (
                           <span className="pm-nav__count num">{support}</span>
                         )}
+                        {item.count === "errors" && errors > 0 && <span className="pm-nav__count num">{errors}</span>}
                       </Link>
                     </li>
                   );

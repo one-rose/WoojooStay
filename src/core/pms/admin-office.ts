@@ -20,7 +20,17 @@ export interface AdminDashboard {
   /** 12주 — 월요일 날짜 기준 */
   trend: readonly { week: string; properties: number; users: number; paid: number }[];
   funnel: readonly { key: string; label: string; count: number }[];
-  todo: { attention: number; syncIssues: number; newInquiries: number; failedPayments: number; trialsEnding: number };
+  todo: {
+    attention: number;
+    syncIssues: number;
+    newInquiries: number;
+    failedPayments: number;
+    trialsEnding: number;
+    /** 해결 안 된 서버 오류 묶음 수 */
+    serverErrors?: number;
+    /** 오늘 문자가 전체 한도의 80%를 넘어 인증번호만 나가는 중 */
+    smsNearLimit?: boolean;
+  };
 }
 
 export type AdminLogin = "KAKAO" | "NAVER" | "GOOGLE" | "APPLE" | "PHONE";
@@ -114,6 +124,8 @@ export interface AdminOperatorRow {
   role: "SUPER" | "OPERATOR";
   active: boolean;
   lastLoginAt: string | null;
+  /** 2단계 인증(인증 앱)을 켰는지 */
+  otpEnabled: boolean;
 }
 
 export interface AdminOperatorInput {
@@ -130,4 +142,51 @@ export interface AdminNoticeActions {
 export interface AdminOperatorActions {
   create: (input: AdminOperatorInput) => Promise<ActionResult>;
   setActive: (id: string, active: boolean) => Promise<ActionResult>;
+  /** 휴대폰을 잃어버린 운영자의 2단계 인증·로그인 잠금 풀기 (최고 관리자) */
+  resetOtp: (id: string) => Promise<ActionResult>;
+}
+
+/** 내 2단계 인증 (인증 앱 6자리) */
+export interface AdminOtpActions {
+  setup: () => Promise<ActionResult<{ secret: string; url: string }>>;
+  enable: (code: string) => Promise<ActionResult>;
+  disable: (password: string, code: string) => Promise<ActionResult>;
+}
+
+/* ─── 문자 발송 기록 · 서버 오류 ───────────────────────── */
+
+export type SmsKind = "VERIFY" | "INVITE" | "CONTRACT" | "PAYROLL" | "ALERT";
+export type SmsStatus = "SENT" | "FAILED" | "BLOCKED";
+
+export interface AdminSmsLog {
+  today: { sent: number; blocked: number; limit: number; reserveFrom: number };
+  days: readonly { day: string; sent: number; failed: number; blocked: number }[];
+  items: readonly {
+    id: string;
+    kind: SmsKind;
+    /** SMS 문자 · ATA 알림톡 · LOG 개발용 */
+    channel: "SMS" | "ATA" | "LOG";
+    phoneTail: string;
+    status: SmsStatus;
+    error: string | null;
+    /** "2026-12-31 09:12" (한국 시간) */
+    at: string;
+  }[];
+}
+
+export interface AdminErrorIssue {
+  id: string;
+  method: string;
+  path: string;
+  name: string;
+  message: string;
+  stack: string | null;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+  resolved: boolean;
+}
+
+export interface AdminErrorActions {
+  resolve: (id: string) => Promise<ActionResult>;
 }

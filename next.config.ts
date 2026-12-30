@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // 응답에 프레임워크 이름(X-Powered-By)을 싣지 않는다 (취약점 점검 — 서버 정보 노출)
+  poweredByHeader: false,
   // Lightsail(도커) 배포용 — Vercel 빌드에는 켜지 않는다 (Dockerfile 이 STANDALONE=1 로 빌드)
   ...(process.env.STANDALONE === "1" ? { output: "standalone" as const } : {}),
   cacheComponents: true,

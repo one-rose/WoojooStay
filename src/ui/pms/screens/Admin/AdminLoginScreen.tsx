@@ -16,6 +16,9 @@ export function AdminLoginScreen({ actions }: { actions?: AdminAuthActions }) {
   const router = useRouter();
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
+  /** 2단계 인증을 켠 계정 — 비밀번호가 맞으면 코드 칸이 열린다 */
+  const [needOtp, setNeedOtp] = useState(false);
+  const [otp, setOtp] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -24,9 +27,13 @@ export function AdminLoginScreen({ actions }: { actions?: AdminAuthActions }) {
     if (!actions) return router.push("/admin");
     start(async () => {
       setError(null);
-      const r = await actions.login(loginId, password);
-      if (r.ok) router.push(r.data.next);
-      else setError(r.message);
+      const r = await actions.login(loginId, password, needOtp ? otp : undefined);
+      if (r.ok) return router.push(r.data.next);
+      if (r.errorCode === "OTP_REQUIRED") {
+        setNeedOtp(true);
+        return setError(null);
+      }
+      setError(r.message);
     });
   };
 
@@ -62,6 +69,19 @@ export function AdminLoginScreen({ actions }: { actions?: AdminAuthActions }) {
               value={password}
               onChange={setPassword}
             />
+            {needOtp && (
+              <AxTextField
+                label="인증 코드"
+                placeholder="000000"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={otp}
+                onChange={(v) => setOtp(v.replace(/\D/g, ""))}
+                hint="휴대폰 인증 앱에 보이는 6자리 숫자예요."
+                autoFocus
+              />
+            )}
             {error && <p className="pm-error">{error}</p>}
             <div className="lg4-cta">
               <AxButton variant="navy" type="submit" className="lg4-submit" loading={pending}>

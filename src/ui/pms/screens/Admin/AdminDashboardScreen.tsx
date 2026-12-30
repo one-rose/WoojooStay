@@ -12,7 +12,15 @@ const md = (iso: string) => iso.slice(5).replace("-", ".");
 /** 운영자 대시보드 — 숫자 · 12주 추이 · 활성화 단계 · 오늘 할 일 */
 export function AdminDashboardScreen({ data }: { data: AdminDashboard }) {
   const { kpi, todo } = data;
-  const todos: { label: string; count: number; href: string; icon: IconName; tone: "bad" | "warn" | "info" }[] = [
+  const todos: {
+    label: string;
+    count: number;
+    /** 숫자 대신 보여 줄 말 */
+    text?: string;
+    href: string;
+    icon: IconName;
+    tone: "bad" | "warn" | "info";
+  }[] = [
     { label: "연락할 업장", count: todo.attention, href: "/admin/support", icon: "staff", tone: "warn" },
     { label: "수집이 멈춘 채널", count: todo.syncIssues, href: "/admin/support?tab=sync", icon: "sync", tone: "bad" },
     {
@@ -30,6 +38,15 @@ export function AdminDashboardScreen({ data }: { data: AdminDashboard }) {
       tone: "bad",
     },
     { label: "7일 안에 체험 끝남", count: todo.trialsEnding, href: "/admin/billing", icon: "calendar", tone: "info" },
+    { label: "해결 안 된 서버 오류", count: todo.serverErrors ?? 0, href: "/admin/errors", icon: "alert", tone: "bad" },
+    {
+      label: "문자 하루 한도 80% 넘음",
+      count: todo.smsNearLimit ? 1 : 0,
+      text: "인증번호만",
+      href: "/admin/sms",
+      icon: "phone",
+      tone: "warn",
+    },
   ];
   const open = todos.filter((t) => t.count > 0);
   const max = Math.max(1, ...data.trend.map((w) => Math.max(w.properties, w.users)));
@@ -91,7 +108,7 @@ export function AdminDashboardScreen({ data }: { data: AdminDashboard }) {
                       <Icon name={t.icon} size={16} />
                     </span>
                     <span className="ao-todo__label">{t.label}</span>
-                    <strong className="num">{t.count}</strong>
+                    <strong className="num">{t.text ?? t.count}</strong>
                     <Icon name="chevron" size={16} className="ao-todo__go" />
                   </Link>
                 </li>

@@ -243,7 +243,8 @@ export interface ReviewActions {
 
 /** 운영자 로그인 (F0-14) */
 export interface AdminAuthActions {
-  login: (loginId: string, password: string) => Promise<ActionResult<{ next: string }>>;
+  /** 2단계 인증을 켠 운영자는 otp(6자리)까지 — 빠지면 errorCode OTP_REQUIRED */
+  login: (loginId: string, password: string, otp?: string) => Promise<ActionResult<{ next: string }>>;
 }
 
 /** 운영자 백오피스 동작 */

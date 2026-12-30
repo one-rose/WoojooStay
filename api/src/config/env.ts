@@ -130,6 +130,16 @@ export class Env {
   @Max(10_000)
   INVITE_SMS_DAILY_LIMIT: number = 30;
 
+  /**
+   * 서비스 전체가 하루(한국 날짜)에 보낼 수 있는 문자·알림톡 수 — 사고가 나도 비용이 터지지 않게.
+   * 80%를 넘으면 인증번호만 보내고(초대·계약서·급여·알림은 멈춤), 100%면 인증번호도 멈춘다.
+   * 솔라피 계정 한도(사업자 기본 1,000건)보다 낮게 둔다.
+   */
+  @IsInt()
+  @Min(10)
+  @Max(100_000)
+  SMS_GLOBAL_DAILY_LIMIT: number = 500;
+
   /** 영수증 사진 저장 폴더 — 운영 서버에서는 도커 볼륨으로 보존 */
   @IsString()
   UPLOAD_DIR: string = './uploads';

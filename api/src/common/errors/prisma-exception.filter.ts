@@ -2,6 +2,7 @@ import { type ArgumentsHost, Catch, HttpException, Logger } from '@nestjs/common
 import { BaseExceptionFilter } from '@nestjs/core';
 import { Prisma } from '../../generated/prisma/client.js';
 import { Errors } from './app-error.js';
+import type { ErrorRecorder } from './error-recorder.js';
 
 /**
  * DB(Prisma) 오류를 화면이 분기할 수 있는 응답으로 바꾼다. 나머지는 Nest 기본 처리.
@@ -58,6 +59,13 @@ export function koreanizeBadRequest(err: unknown): HttpException | null {
 export class AppExceptionFilter extends BaseExceptionFilter {
   private readonly logger = new Logger('Exceptions');
 
+  constructor(
+    adapter: ConstructorParameters<typeof BaseExceptionFilter>[0],
+    private readonly recorder?: ErrorRecorder,
+  ) {
+    super(adapter);
+  }
+
   catch(exception: unknown, host: ArgumentsHost) {
     const bad = koreanizeBadRequest(exception);
     if (bad) return super.catch(bad, host);
@@ -65,6 +73,11 @@ export class AppExceptionFilter extends BaseExceptionFilter {
     if (mapped) {
       this.logger.warn(`DB 오류 → ${mapped.getStatus()}: ${(exception as Error).message.split('\n').at(-1)}`);
       return super.catch(mapped, host);
+    }
+    const status = exception instanceof HttpException ? exception.getStatus() : 500;
+    if (status >= 500 && this.recorder && host.getType() === 'http') {
+      const req = host.switchToHttp().getRequest<{ method: string; originalUrl?: string; url: string }>();
+      void this.recorder.record(req.method, req.originalUrl ?? req.url, exception);
     }
     return super.catch(exception, host);
   }

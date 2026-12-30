@@ -116,6 +116,15 @@ const RULES: [string, Rule][] = [
     }),
   ],
   [
+    'POST admins/:id/reset-otp',
+    async (r, _res, n) => ({
+      action: 'admin.resetOtp',
+      summary: `운영자 ${await n.admin(r.params.id)} 2단계 인증·로그인 잠금 풀기`,
+      targetType: 'admin',
+      targetId: r.params.id,
+    }),
+  ],
+  [
     'POST admins/:id/activate',
     async (r, _res, n) => ({
       action: 'admin.activate',

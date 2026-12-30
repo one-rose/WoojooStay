@@ -618,6 +618,34 @@ export interface ApiAdmin {
   name: string;
   role: "SUPER" | "OPERATOR";
   lastLoginAt: string | null;
+  otpEnabled?: boolean;
+}
+
+export interface ApiAdminSms {
+  today: { sent: number; blocked: number; limit: number; reserveFrom: number };
+  days: { day: string; sent: number; failed: number; blocked: number }[];
+  items: {
+    id: string;
+    kind: "VERIFY" | "INVITE" | "CONTRACT" | "PAYROLL" | "ALERT";
+    channel: "SMS" | "ATA" | "LOG";
+    phoneTail: string;
+    status: "SENT" | "FAILED" | "BLOCKED";
+    error: string | null;
+    createdAt: string;
+  }[];
+}
+
+export interface ApiErrorIssue {
+  id: string;
+  method: string;
+  path: string;
+  name: string;
+  message: string;
+  stack: string | null;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+  resolvedAt: string | null;
 }
 
 export interface ApiAdminOverview {
@@ -628,6 +656,7 @@ export interface ApiAdminOverview {
   monthlyRevenue: number;
   syncIssues: number;
   newInquiries: number;
+  serverErrors?: number;
 }
 
 export interface ApiAdminProperty {
@@ -1265,11 +1294,38 @@ export class PmsApiClient {
   }
 
   /* 운영자 — 운영자 토큰으로 부른다 */
-  adminLogin(loginId: string, password: string) {
+  adminLogin(loginId: string, password: string, otp?: string) {
     return this.call<{ accessToken: string; expiresIn: number; admin: ApiAdmin }>("POST", "/admin/auth/login", {
       loginId,
       password,
+      ...(otp ? { otp } : {}),
     });
+  }
+  adminOtpSetup() {
+    return this.call<{ secret: string; url: string }>("POST", "/admin/auth/otp/setup");
+  }
+  adminOtpEnable(code: string) {
+    return this.call<ApiAdmin>("POST", "/admin/auth/otp/enable", { code });
+  }
+  adminOtpDisable(password: string, code: string) {
+    return this.call<ApiAdmin>("POST", "/admin/auth/otp/disable", { password, code });
+  }
+  adminResetOtp(id: string) {
+    return this.call<unknown>("POST", `/admin/admins/${id}/reset-otp`);
+  }
+  adminSms(q: { days?: number; kind?: string; status?: string }) {
+    const qs = new URLSearchParams();
+    if (q.days) qs.set("days", String(q.days));
+    if (q.kind) qs.set("kind", q.kind);
+    if (q.status) qs.set("status", q.status);
+    const s = qs.toString();
+    return this.call<ApiAdminSms>("GET", `/admin/sms${s ? `?${s}` : ""}`);
+  }
+  adminErrors(all = false) {
+    return this.call<{ items: ApiErrorIssue[] }>("GET", `/admin/errors${all ? "?all=true" : ""}`);
+  }
+  adminResolveError(id: string) {
+    return this.call<unknown>("POST", `/admin/errors/${id}/resolve`);
   }
   adminMe() {
     return this.call<ApiAdmin>("GET", "/admin/auth/me");
@@ -1376,7 +1432,15 @@ export interface ApiAdminDashboard {
   };
   trend: { week: string; properties: number; users: number; paid: number }[];
   funnel: { key: string; label: string; count: number }[];
-  todo: { attention: number; syncIssues: number; newInquiries: number; failedPayments: number; trialsEnding: number };
+  todo: {
+    attention: number;
+    syncIssues: number;
+    newInquiries: number;
+    failedPayments: number;
+    trialsEnding: number;
+    serverErrors?: number;
+    smsNearLimit?: boolean;
+  };
 }
 export interface ApiAdminUsers {
   total: number;

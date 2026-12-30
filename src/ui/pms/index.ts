@@ -32,6 +32,8 @@ export { AdminSupportScreen, type SupportTab } from "./screens/Admin/AdminSuppor
 export { AdminNoticesScreen } from "./screens/Admin/AdminNoticesScreen";
 export { AdminOperatorsScreen } from "./screens/Admin/AdminOperatorsScreen";
 export { AdminAuditScreen } from "./screens/Admin/AdminAuditScreen";
+export { AdminSmsScreen } from "./screens/Admin/AdminSmsScreen";
+export { AdminErrorsScreen } from "./screens/Admin/AdminErrorsScreen";
 export { AdminPilotTab } from "./screens/Admin/AdminPilotTab";
 export { ContractScreen } from "./screens/Contract/ContractScreen";
 export { StaffMeScreen } from "./screens/StaffMe/StaffMeScreen";

@@ -3,9 +3,10 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { AdminOperatorActions, AdminOperatorRow } from "@/core";
+import type { AdminOperatorActions, AdminOperatorRow, AdminOtpActions } from "@/core";
 import { Badge, Card, PageHead, TableWrap } from "../../components";
 import { AxButton, AxTextField } from "../../components/Astryx";
+import { AdminOtpCard } from "./AdminOtpCard";
 import "./admin-office.css";
 
 /** 운영자 계정 — 최고 관리자만 추가 · 사용 중지할 수 있다 */
@@ -14,11 +15,14 @@ export function AdminOperatorsScreen({
   meId,
   isSuper,
   actions,
+  otp,
 }: {
   rows: readonly AdminOperatorRow[];
   meId?: string;
   isSuper: boolean;
   actions: AdminOperatorActions;
+  /** 내 2단계 인증 켜기·끄기 */
+  otp?: AdminOtpActions;
 }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
@@ -53,6 +57,15 @@ export function AdminOperatorsScreen({
       router.refresh();
     });
 
+  const resetOtp = (r: AdminOperatorRow) =>
+    start(async () => {
+      const res = await actions.resetOtp(r.id);
+      if (!res.ok) return setNote({ bad: true, text: res.message });
+      setNote({ bad: false, text: `${r.name}님의 2단계 인증과 로그인 잠금을 풀었어요. 다시 켜 달라고 전해 주세요.` });
+      router.refresh();
+    });
+  const me = rows.find((r) => r.id === meId);
+
   return (
     <div className="ao">
       <PageHead
@@ -72,6 +85,7 @@ export function AdminOperatorsScreen({
         </p>
       )}
       {!isSuper && <p className="ao-hint">운영자 추가와 사용 중지는 최고 관리자만 할 수 있어요.</p>}
+      {otp && me && <AdminOtpCard enabled={me.otpEnabled} actions={otp} />}
 
       {adding && (
         <Card title="운영자 추가">
@@ -130,6 +144,7 @@ export function AdminOperatorsScreen({
                 <th>로그인 아이디</th>
                 <th>권한</th>
                 <th>상태</th>
+                <th>2단계 인증</th>
                 <th>최근 접속</th>
                 <th>
                   <span className="pm-sr">동작</span>
@@ -146,12 +161,18 @@ export function AdminOperatorsScreen({
                   <td className="num">{r.loginId}</td>
                   <td>{r.role === "SUPER" ? "최고 관리자" : "운영자"}</td>
                   <td>{r.active ? <Badge tone="ok">사용 중</Badge> : <Badge tone="neutral">사용 중지</Badge>}</td>
+                  <td>{r.otpEnabled ? <Badge tone="ok">켜짐</Badge> : <span className="is-muted">꺼짐</span>}</td>
                   <td className="num is-muted">{r.lastLoginAt?.replaceAll("-", ".") ?? "접속 없음"}</td>
                   <td className="is-num">
                     <span className="ad-acts">
                       <Link href={`/admin/audit?adminId=${r.id}`} className="ao-link">
                         활동 기록
                       </Link>
+                      {isSuper && r.id !== meId && r.otpEnabled && (
+                        <AxButton size="sm" variant="quiet" disabled={pending} onClick={() => resetOtp(r)}>
+                          인증 풀기
+                        </AxButton>
+                      )}
                       {isSuper && r.id !== meId && (
                         <AxButton
                           size="sm"

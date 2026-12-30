@@ -763,3 +763,37 @@
   font-size: var(--pm-fs-cap, 12px);
   color: var(--pm-muted);
 }
+
+/* 목록 20건씩 — 더 보기 */
+.rv-more button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pm-ink-2);
+}
+.rv-more button:hover {
+  background: var(--pm-surface-sunken);
+}
+.rv-more .num {
+  font-weight: 500;
+  color: var(--pm-muted);
+}
+/* 분류·거르기 줄은 목록을 내려도 위에 붙어 있게 (데스크톱) */
+@media (min-width: 900px) {
+  .rv-toolbar {
+    position: sticky;
+    top: var(--pm-top-h);
+    z-index: 5;
+    margin-inline: calc(var(--pm-s2) * -1);
+    padding: var(--pm-s2);
+    background: var(--pm-canvas);
+  }
+  .rv-panes .rv-detail {
+    top: calc(var(--pm-top-h) + 64px);
+  }
+}

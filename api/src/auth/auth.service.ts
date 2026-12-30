@@ -30,6 +30,10 @@ const PURPOSE = {
 type Purpose = keyof typeof PURPOSE;
 const PROVIDER = { kakao: SocialProvider.KAKAO, naver: SocialProvider.NAVER, google: SocialProvider.GOOGLE } as const;
 
+/** 비밀번호를 이만큼 연달아 틀리면 잠근다 */
+const USER_LOCK_AFTER = 10;
+const LOCK_MINUTES = 15;
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -162,11 +166,31 @@ export class AuthService {
       dto.password,
       user?.passwordHash ?? '$2a$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinv',
     );
+    if (user?.lockedUntil && user.lockedUntil > new Date()) throw Errors.loginLocked();
     // 소셜로만 가입한 계정(비밀번호 없음)도 같은 안내 — 비밀번호 찾기로 만들 수 있다
-    if (!user || !user.passwordHash || !ok) throw Errors.badCredentials();
+    if (!user || !user.passwordHash || !ok) {
+      if (user) await this.countFailedLogin(user.id);
+      throw Errors.badCredentials();
+    }
+    if (user.failedLogins > 0 || user.lockedUntil)
+      await this.prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
     await this.linkEmployeeRecords(user);
     await this.tokens.touchLogin(user.id, true);
     return { user: this.publicUser(user), ...(await this.tokens.issue(user)) };
+  }
+
+  /** 비밀번호를 10번 연달아 틀리면 15분 잠근다 — 여러 곳에서 나눠 시도하는 대입 공격 막기 (IP 제한과 별개) */
+  private async countFailedLogin(userId: string) {
+    const u = await this.prisma.user.update({
+      where: { id: userId },
+      data: { failedLogins: { increment: 1 } },
+      select: { failedLogins: true },
+    });
+    if (u.failedLogins >= USER_LOCK_AFTER)
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60_000) },
+      });
   }
 
   /* ── 소셜 로그인 (공통 계정: 우주스테이 · 우주밸리) ── */
@@ -256,7 +280,10 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { phone } });
     if (!user) throw Errors.verificationRequired();
     await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(dto.password, 10) } }),
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: await bcrypt.hash(dto.password, 10), failedLogins: 0, lockedUntil: null },
+      }),
       // 비밀번호를 바꾸면 다른 기기 로그인은 모두 끊는다
       this.prisma.refreshToken.updateMany({
         where: { userId: user.id, revokedAt: null },

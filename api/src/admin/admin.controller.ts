@@ -33,6 +33,9 @@ import {
   ListPropertiesQuery,
   ListUsersQuery,
   UpdateInquiryDto,
+  OtpCodeDto,
+  SmsLogQueryDto,
+  OtpDisableDto,
 } from './dto/admin.dto.js';
 
 @ApiTags('운영자 인증')
@@ -46,7 +49,7 @@ export class AdminAuthController {
   @HttpCode(200)
   @ApiOperation({ summary: '운영자 이메일 + 비밀번호 로그인 (토큰 8시간)' })
   login(@Body() dto: AdminLoginDto) {
-    return this.auth.login(dto.loginId, dto.password);
+    return this.auth.login(dto.loginId, dto.password, dto.otp);
   }
 
   @AdminOnly([])
@@ -54,6 +57,33 @@ export class AdminAuthController {
   @Get('me')
   me(@CurrentAdmin() admin: AuthAdmin) {
     return this.auth.me(admin.id);
+  }
+
+  @AdminOnly([])
+  @ApiBearerAuth()
+  @Post('otp/setup')
+  @HttpCode(200)
+  @ApiOperation({ summary: '2단계 인증 준비 — 인증 앱에 등록할 주소' })
+  otpSetup(@CurrentAdmin() admin: AuthAdmin) {
+    return this.auth.otpSetup(admin.id);
+  }
+
+  @AdminOnly([])
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('otp/enable')
+  @HttpCode(200)
+  otpEnable(@CurrentAdmin() admin: AuthAdmin, @Body() dto: OtpCodeDto) {
+    return this.auth.otpEnable(admin.id, dto.code);
+  }
+
+  @AdminOnly([])
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('otp/disable')
+  @HttpCode(200)
+  otpDisable(@CurrentAdmin() admin: AuthAdmin, @Body() dto: OtpDisableDto) {
+    return this.auth.otpDisable(admin.id, dto.password, dto.code);
   }
 }
 
@@ -215,6 +245,24 @@ export class AdminController {
     return this.admin.updateInquiry(id, admin.id, dto);
   }
 
+  @Get('sms')
+  @ApiOperation({ summary: '문자·알림톡 발송 기록 (번호는 끝 4자리)' })
+  sms(@Query() q: SmsLogQueryDto) {
+    return this.office.smsLog(q);
+  }
+
+  @Get('errors')
+  @ApiOperation({ summary: '서버 오류 묶음' })
+  errors(@Query('all') all?: string) {
+    return this.office.errorIssues(all === 'true');
+  }
+
+  @Post('errors/:id/resolve')
+  @HttpCode(200)
+  resolveError(@Param('id', ParseUUIDPipe) id: string) {
+    return this.office.resolveError(id);
+  }
+
   @Get('admins')
   admins() {
     return this.admin.listAdmins();
@@ -232,6 +280,14 @@ export class AdminController {
   @AdminOnly([AdminRole.SUPER])
   deactivate(@Param('id', ParseUUIDPipe) id: string, @CurrentAdmin() admin: AuthAdmin) {
     return this.admin.setAdminActive(id, admin.id, false);
+  }
+
+  @Post('admins/:id/reset-otp')
+  @HttpCode(200)
+  @AdminOnly([AdminRole.SUPER])
+  @ApiOperation({ summary: '운영자 2단계 인증·로그인 잠금 풀기 (휴대폰 분실)' })
+  resetOtp(@Param('id', ParseUUIDPipe) id: string, @CurrentAdmin() admin: AuthAdmin) {
+    return this.admin.resetAdminOtp(id, admin.id);
   }
 
   @Post('admins/:id/activate')

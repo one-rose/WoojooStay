@@ -92,6 +92,8 @@ export {
   toAdminBilling,
   toAdminDashboard,
   toAdminOperatorRows,
+  toAdminSmsLog,
+  toAdminErrors,
   toAdminUsers,
 } from "./pms/api/admin-office";
 
