@@ -1,10 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsEmail,
   IsEnum,
   IsIn,
   IsInt,
+  IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
@@ -155,3 +158,54 @@ export class CreateInquiryDto {
 }
 
 export { KOREAN_MOBILE };
+
+// ─── 회원 · 공지 · 활동 기록 ───────────────────────────
+export class ListUsersQuery {
+  @ApiPropertyOptional({ description: '이름 · 휴대폰 · 이메일' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  q?: string;
+
+  @ApiPropertyOptional({ enum: ['owner', 'staff', 'dormant', 'social'] })
+  @IsOptional()
+  @IsIn(['owner', 'staff', 'dormant', 'social'])
+  filter?: 'owner' | 'staff' | 'dormant' | 'social';
+}
+
+export class AnnouncementDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(300)
+  text: string;
+
+  @ApiPropertyOptional({ description: '/app 으로 시작하는 바로가기' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  link?: string;
+
+  @ApiProperty({ enum: ['ALL', 'SELECTED'] })
+  @IsIn(['ALL', 'SELECTED'])
+  target: 'ALL' | 'SELECTED';
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(500)
+  @IsUUID('all', { each: true })
+  propertyIds?: string[];
+}
+
+export class AuditQuery {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  adminId?: string;
+
+  @ApiPropertyOptional({ description: '이 시각보다 앞선 기록 (다음 쪽)' })
+  @IsOptional()
+  @IsISO8601()
+  before?: string;
+}

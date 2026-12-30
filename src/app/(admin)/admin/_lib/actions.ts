@@ -1,10 +1,13 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import type {
   ActionResult,
+  AdminAnnouncementInput,
   AdminOperator,
+  AdminOperatorInput,
   AdminPilotKpi,
   AdminPilotSurvey,
   AdminPropertyDetail,
@@ -191,6 +194,46 @@ export async function loadPilotAction(group?: string): Promise<ActionResult<Admi
   const client = await api();
   try {
     return { ok: true, data: toAdminPilotKpi(await guard(() => client.adminPilot(group))) };
+  } catch (e) {
+    unstable_rethrow(e);
+    return fail(e);
+  }
+}
+
+/* ── 공지 · 운영자 ── */
+
+export async function sendAnnouncementAction(
+  input: AdminAnnouncementInput,
+): Promise<ActionResult<{ propertyCount: number }>> {
+  const client = await api();
+  try {
+    const r = await guard(() => client.adminSendAnnouncement(input));
+    revalidatePath("/admin/notices");
+    return { ok: true, data: { propertyCount: r.propertyCount } };
+  } catch (e) {
+    unstable_rethrow(e);
+    return fail(e);
+  }
+}
+
+export async function createOperatorAction(input: AdminOperatorInput): Promise<ActionResult> {
+  const client = await api();
+  try {
+    await guard(() => client.adminCreate(input));
+    revalidatePath("/admin/operators");
+    return { ok: true, data: undefined };
+  } catch (e) {
+    unstable_rethrow(e);
+    return fail(e);
+  }
+}
+
+export async function setOperatorActiveAction(id: string, active: boolean): Promise<ActionResult> {
+  const client = await api();
+  try {
+    await guard(() => client.adminSetActive(id, active));
+    revalidatePath("/admin/operators");
+    return { ok: true, data: undefined };
   } catch (e) {
     unstable_rethrow(e);
     return fail(e);

@@ -216,6 +216,7 @@ const KIND: Record<ApiNotification["kind"], NotificationItem["kind"]> = {
   BILLING: "billing",
   STAFF: "staff",
   SUMMARY: "summary",
+  NOTICE: "notice",
 };
 
 export function toNotification(n: ApiNotification): NotificationItem {
@@ -293,6 +294,8 @@ export function toAdminData(d: {
       kind: q.type === "PARTNER" ? "파트너" : "도입",
       message: q.message,
       status: q.status.toLowerCase() as Inquiry["status"],
+      phone: q.phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3"),
+      email: q.email ?? undefined,
     })),
   };
 }

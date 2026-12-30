@@ -1,19 +1,37 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  UseInterceptors,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AdminOnly, CurrentAdmin, Public, type AuthAdmin } from '../common/decorators/auth.decorators.js';
 import { AdminRole } from '../generated/prisma/enums.js';
+import { AdminAuditInterceptor } from './admin-audit.interceptor.js';
 import { AdminAuthService } from './admin-auth.service.js';
+import { AdminOfficeService } from './admin-office.service.js';
 import { AdminService } from './admin.service.js';
 import { PilotKpiQuery, PilotSurveyDto, SetPilotDto, SupportNoteDto } from './dto/pilot.dto.js';
 import { PilotService } from './pilot.service.js';
 import {
   AdminLoginDto,
+  AnnouncementDto,
   AssignManagerDto,
+  AuditQuery,
   CreateAdminDto,
   CreateInquiryDto,
   ListInquiriesQuery,
   ListPropertiesQuery,
+  ListUsersQuery,
   UpdateInquiryDto,
 } from './dto/admin.dto.js';
 
@@ -42,12 +60,54 @@ export class AdminAuthController {
 @ApiTags('운영자 (F0-14)')
 @ApiBearerAuth()
 @AdminOnly([])
+@UseInterceptors(AdminAuditInterceptor)
 @Controller('admin')
 export class AdminController {
   constructor(
     private readonly admin: AdminService,
     private readonly pilot: PilotService,
+    private readonly office: AdminOfficeService,
   ) {}
+
+  @Get('dashboard')
+  @ApiOperation({ summary: '대시보드 — 핵심 숫자, 12주 추이, 활성화 단계, 오늘 할 일' })
+  dashboard() {
+    return this.office.dashboard();
+  }
+
+  @Get('users')
+  @ApiOperation({ summary: '회원 목록 (이름 · 휴대폰 · 이메일 검색)' })
+  users(@Query() query: ListUsersQuery) {
+    return this.office.users(query.q, query.filter);
+  }
+
+  @Get('billing')
+  @ApiOperation({ summary: '구독 · 결제 — 요금제별 수, 이번 달 결제, 체험 끝나는 곳' })
+  billing() {
+    return this.office.billing();
+  }
+
+  @Get('announcements')
+  announcements() {
+    return this.office.announcements();
+  }
+
+  @Post('announcements')
+  @ApiOperation({ summary: '공지 보내기 — 전체 또는 고른 업장의 사장님 · 매니저에게 알림' })
+  sendAnnouncement(@CurrentAdmin() admin: AuthAdmin, @Body() dto: AnnouncementDto) {
+    return this.office.sendAnnouncement(admin.id, dto);
+  }
+
+  @Get('audit')
+  @ApiOperation({ summary: '운영자 활동 기록 (최근 100건씩)' })
+  audit(@Query() query: AuditQuery) {
+    return this.office.audit(query.adminId, query.before);
+  }
+
+  @Get('properties/:id/usage')
+  usage(@Param('id', ParseUUIDPipe) id: string) {
+    return this.office.propertyUsage(id);
+  }
 
   @Get('overview')
   @ApiOperation({ summary: '요약 — 업장 수, 체험·유료, 월 구독 매출, 수집 오류, 새 문의' })

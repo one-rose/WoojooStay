@@ -151,6 +151,8 @@ model AdminUser {
   managedProperties Property[]
   handledInquiries  Inquiry[]
   supportNotes      SupportNote[]
+  announcements     Announcement[]
+  auditLogs         AdminAuditLog[]
 
   @@map("wj_admin_user")
 }
@@ -594,6 +596,8 @@ enum NotificationKind {
   STAFF
   /// 아침 8시 일일 요약 (앱 알림만, 문자 없음)
   SUMMARY
+  /// 운영팀 공지 (관리자 화면에서 보냄)
+  NOTICE
 
   @@map("wj_notice_type")
 }
@@ -1305,4 +1309,41 @@ model WebHandoff {
 
   @@index([userId, createdAt])
   @@map("wj_web_handoff")
+}
+
+/// 운영팀 공지 — 관리자 화면에서 전체 또는 고른 업장의 사장님·매니저에게 알림으로 보낸다
+model Announcement {
+  id            String   @id @default(uuid()) @db.Uuid
+  adminId       String?  @map("admin_id") @db.Uuid
+  text          String   @map("notice_text")
+  link          String?  @map("link_url")
+  /// 'ALL' 이면 전체 업장, 아니면 고른 업장
+  target        String   @map("target_type")
+  propertyIds   String[] @map("property_ids") @db.Uuid
+  propertyCount Int      @map("property_count")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  admin AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("wj_announcement")
+}
+
+/// 운영자 활동 기록 — 관리자 화면에서 바꾼 것 (누가 · 언제 · 무엇을)
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String?  @map("admin_id") @db.Uuid
+  /// 'property.manager' 같은 짧은 이름
+  action     String   @map("action_code")
+  /// 사람이 읽는 한 줄 (운영자 화면에 그대로)
+  summary    String   @map("summary_text")
+  targetType String?  @map("target_type")
+  targetId   String?  @map("target_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  admin AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([adminId, createdAt])
+  @@map("wj_admin_audit_log")
 }

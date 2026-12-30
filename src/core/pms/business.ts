@@ -344,8 +344,8 @@ export interface ClockQrData {
 
 export interface NotificationItem {
   id: string;
-  /** summary: 아침 요약 — 여러 줄 */
-  kind: "review" | "settle" | "sync" | "billing" | "staff" | "summary";
+  /** summary: 아침 요약 — 여러 줄, notice: 운영팀 공지 */
+  kind: "review" | "settle" | "sync" | "billing" | "staff" | "summary" | "notice";
   text: string;
   at: string;
   unread: boolean;
@@ -470,6 +470,9 @@ export interface Inquiry {
   kind: "도입" | "파트너";
   message: string;
   status: "new" | "contacted" | "done";
+  /** 연락처 — 실서버에서만 */
+  phone?: string;
+  email?: string;
 }
 
 export interface AdminSyncIssue {

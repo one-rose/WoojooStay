@@ -86,6 +86,14 @@ export {
 export { toAdminOperators, toAdminPropertyDetail } from "./pms/api/admin-detail";
 export { toAdminAttention, toAdminPilotKpi, toSupportNote, toSurvey as toAdminSurvey } from "./pms/api/admin-pilot";
 export { demoAdminAttention, demoAdminPilot } from "./pms/demo-admin-pilot";
+export {
+  toAdminAnnouncements,
+  toAdminAudit,
+  toAdminBilling,
+  toAdminDashboard,
+  toAdminOperatorRows,
+  toAdminUsers,
+} from "./pms/api/admin-office";
 
 /** 운영자 백오피스 데이터 (운영자 토큰) */
 export async function loadAdminData(token: string) {

@@ -274,7 +274,7 @@ export interface ApiNotification {
   id: string;
   propertyId: string;
   propertyName?: string;
-  kind: "REVIEW" | "SETTLE" | "SYNC" | "BILLING" | "STAFF" | "SUMMARY";
+  kind: "REVIEW" | "SETTLE" | "SYNC" | "BILLING" | "STAFF" | "SUMMARY" | "NOTICE";
   text: string;
   link: string | null;
   readAt: string | null;
@@ -1308,6 +1308,119 @@ export class PmsApiClient {
   adminRemoveNote(id: string, noteId: string) {
     return this.call<void>("DELETE", `/admin/properties/${id}/notes/${noteId}`);
   }
+  /* 백오피스 — 대시보드 · 회원 · 구독·결제 · 공지 · 활동 기록 · 운영자 */
+  adminDashboard() {
+    return this.call<ApiAdminDashboard>("GET", "/admin/dashboard");
+  }
+  adminUsers(q?: string, filter?: string) {
+    const qs = new URLSearchParams();
+    if (q) qs.set("q", q);
+    if (filter) qs.set("filter", filter);
+    const s = qs.toString();
+    return this.call<ApiAdminUsers>("GET", `/admin/users${s ? `?${s}` : ""}`);
+  }
+  adminBilling() {
+    return this.call<ApiAdminBilling>("GET", "/admin/billing");
+  }
+  adminAnnouncements() {
+    return this.call<ApiAdminAnnouncement[]>("GET", "/admin/announcements");
+  }
+  adminSendAnnouncement(body: { text: string; link?: string; target: "ALL" | "SELECTED"; propertyIds?: string[] }) {
+    return this.call<{ id: string; target: string; propertyCount: number }>("POST", "/admin/announcements", body);
+  }
+  adminAudit(adminId?: string, before?: string) {
+    const qs = new URLSearchParams();
+    if (adminId) qs.set("adminId", adminId);
+    if (before) qs.set("before", before);
+    const s = qs.toString();
+    return this.call<ApiAdminAudit>("GET", `/admin/audit${s ? `?${s}` : ""}`);
+  }
+  adminUsage(id: string) {
+    return this.call<{ days: number; kinds: { kind: string; count: number }[] }>("GET", `/admin/properties/${id}/usage`);
+  }
+  adminCreate(body: { loginId: string; name: string; password: string; role: "SUPER" | "OPERATOR" }) {
+    return this.call<ApiAdmin>("POST", "/admin/admins", body);
+  }
+  adminSetActive(id: string, active: boolean) {
+    return this.call<unknown>("POST", `/admin/admins/${id}/${active ? "activate" : "deactivate"}`);
+  }
+}
+
+export interface ApiAdminDashboard {
+  today: string;
+  kpi: {
+    properties: number;
+    newProperties: number;
+    users: number;
+    newUsers: number;
+    activeUsers7: number;
+    paying: number;
+    trial: number;
+    pastDue: number;
+    mrr: number;
+  };
+  trend: { week: string; properties: number; users: number; paid: number }[];
+  funnel: { key: string; label: string; count: number }[];
+  todo: { attention: number; syncIssues: number; newInquiries: number; failedPayments: number; trialsEnding: number };
+}
+export interface ApiAdminUsers {
+  total: number;
+  items: {
+    id: string;
+    name: string;
+    phone: string;
+    email: string | null;
+    createdAt: string;
+    lastLoginAt: string | null;
+    marketing: boolean;
+    logins: ("KAKAO" | "NAVER" | "GOOGLE" | "APPLE" | "PHONE")[];
+    memberships: { role: "OWNER" | "MANAGER" | "STAFF"; propertyId: string; propertyName: string }[];
+  }[];
+}
+export interface ApiAdminBilling {
+  plans: {
+    code: string;
+    name: string;
+    monthlyPrice: number;
+    isAvailable: boolean;
+    trial: number;
+    active: number;
+    pastDue: number;
+    cancelled: number;
+    mrr: number;
+  }[];
+  month: { paid: number; failed: number; refunded: number };
+  payments: {
+    id: string;
+    property: { id: string; name: string };
+    billedMonth: string;
+    description: string;
+    amount: number;
+    status: "PAID" | "FAILED" | "REFUNDED";
+    paidAt: string;
+  }[];
+  trialsEnding: { property: { id: string; name: string }; planName: string; trialEndsAt: string }[];
+}
+export interface ApiAdminAnnouncement {
+  id: string;
+  text: string;
+  link: string | null;
+  target: "ALL" | "SELECTED";
+  propertyCount: number;
+  admin: string | null;
+  createdAt: string;
+}
+export interface ApiAdminAudit {
+  items: {
+    id: string;
+    action: string;
+    summary: string;
+    targetType: string | null;
+    targetId: string | null;
+    admin: { name: string; loginId: string } | null;
+    createdAt: string;
+  }[];
+  next: string | null;
 }
 
 /* 운영자 — 실증 측정 · 운영 도구 */

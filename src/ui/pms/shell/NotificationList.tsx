@@ -5,8 +5,12 @@ import type { NotificationItem } from "@/core";
 import { cx } from "@/shared";
 import { Icon } from "../components";
 
-const BELL_ICON: Record<NotificationItem["kind"], "review" | "settle" | "alert" | "expense" | "staff" | "calendar"> = {
+const BELL_ICON: Record<
+  NotificationItem["kind"],
+  "review" | "settle" | "alert" | "expense" | "staff" | "calendar" | "bell"
+> = {
   summary: "calendar",
+  notice: "bell",
   review: "review",
   settle: "settle",
   sync: "alert",
@@ -25,6 +29,7 @@ const GROUP_LABEL: Record<NotificationItem["kind"], string> = {
   billing: "결제 알림",
   staff: "근무 알림",
   summary: "아침 요약",
+  notice: "운영팀 공지",
 };
 
 /** 급한 일 — 연동 끊김 · 결제 실패 · 낮은 별점(확인 필요) 리뷰 · 퇴근 누락·근무자 없음 */
