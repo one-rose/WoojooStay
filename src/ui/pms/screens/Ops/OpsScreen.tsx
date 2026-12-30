@@ -19,6 +19,7 @@ import {
 import { cx, josa } from "@/shared";
 import { Badge, Card, Field, Icon, Modal, PageHead, PmButton } from "../../components";
 import { NEXT_LABEL, ROOM_LABEL, SHIFT_LABEL, ago, dayLabel, hm } from "./ops-format";
+import { Building3D } from "./Building3D";
 import { FloorPlanDialog } from "./FloorPlanDialog";
 import "./ops.css";
 
@@ -36,6 +37,8 @@ export function OpsScreen({ data, actions }: { data: OpsData; actions?: OpsActio
   const router = useRouter();
   const [rooms, setRooms] = useState(data.rooms);
   const [filter, setFilter] = useState<RoomStatus | "all">("all");
+  /** 객실판 보기 — 평면(칸) · 3D 건물 */
+  const [view, setView] = useState<"plan" | "3d">("plan");
   const [open, setOpen] = useState<RoomUnit | null>(null);
   const [dialog, setDialog] = useState<"rooms" | "bulk" | "plan" | "notice" | null>(null);
   /** 호수·타입 고치기 · 삭제 확인 (사장님·매니저) */
@@ -190,6 +193,24 @@ export function OpsScreen({ data, actions }: { data: OpsData; actions?: OpsActio
             </div>
           ) : (
             <>
+              <div className="op-view" role="group" aria-label="객실판 보기">
+                <button
+                  type="button"
+                  className={cx("op-view__btn", view === "plan" && "is-on")}
+                  aria-pressed={view === "plan"}
+                  onClick={() => setView("plan")}
+                >
+                  평면
+                </button>
+                <button
+                  type="button"
+                  className={cx("op-view__btn", view === "3d" && "is-on")}
+                  aria-pressed={view === "3d"}
+                  onClick={() => setView("3d")}
+                >
+                  3D 건물
+                </button>
+              </div>
               <div className="op-filter" role="group" aria-label="상태로 걸러 보기">
                 <button
                   type="button"
@@ -211,33 +232,35 @@ export function OpsScreen({ data, actions }: { data: OpsData; actions?: OpsActio
                   </button>
                 ))}
               </div>
-              {floors.length === 0 && <p className="op-none">이 상태인 객실이 없어요.</p>}
-              {floors.map(([floor, list]) => (
-                <section key={floor} className="op-floor" aria-label={floor}>
-                  <h3 className="op-floor__label num">{floor}</h3>
-                  <ul className="op-rooms">
-                    {list.map((r) => (
-                      <li key={r.id}>
-                        <button type="button" className={cx("op-room", `is-${r.status}`)} onClick={() => setOpen(r)}>
-                          <span className="op-room__no num">{r.number}</span>
-                          <span className="op-room__type">{r.roomType ?? " "}</span>
-                          <span className="op-room__status">{ROOM_LABEL[r.status].short}</span>
-                          <span className="op-room__meta">
-                            <span>{ago(r.changedAt, now)}</span>
-                            {r.changedBy && <span>{r.changedBy}</span>}
-                          </span>
-                          {r.memo && (
-                            <span className="op-room__memo" title={r.memo}>
-                              <Icon name="edit" size={12} />
-                              {r.memo}
+              {view === "3d" && <Building3D rooms={rooms} filter={filter} onOpen={setOpen} />}
+              {view === "plan" && floors.length === 0 && <p className="op-none">이 상태인 객실이 없어요.</p>}
+              {view === "plan" &&
+                floors.map(([floor, list]) => (
+                  <section key={floor} className="op-floor" aria-label={floor}>
+                    <h3 className="op-floor__label num">{floor}</h3>
+                    <ul className="op-rooms">
+                      {list.map((r) => (
+                        <li key={r.id}>
+                          <button type="button" className={cx("op-room", `is-${r.status}`)} onClick={() => setOpen(r)}>
+                            <span className="op-room__no num">{r.number}</span>
+                            <span className="op-room__type">{r.roomType ?? " "}</span>
+                            <span className="op-room__status">{ROOM_LABEL[r.status].short}</span>
+                            <span className="op-room__meta">
+                              <span>{ago(r.changedAt, now)}</span>
+                              {r.changedBy && <span>{r.changedBy}</span>}
                             </span>
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
+                            {r.memo && (
+                              <span className="op-room__memo" title={r.memo}>
+                                <Icon name="edit" size={12} />
+                                {r.memo}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
             </>
           )}
         </Card>

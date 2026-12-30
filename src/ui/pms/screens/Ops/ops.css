@@ -867,3 +867,155 @@
     padding-top: 0;
   }
 }
+
+/* 객실판 보기 전환 — 평면 · 3D 건물 */
+.op-view {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: var(--pm-s3);
+  padding: 3px;
+  border-radius: var(--pm-r-md);
+  background: var(--pm-neutral-bg);
+}
+.op-view__btn {
+  min-width: 88px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: calc(var(--pm-r-md) - 3px);
+  background: transparent;
+  color: var(--pm-muted);
+  font: inherit;
+  font-size: var(--pm-fs-table);
+  font-weight: 600;
+  cursor: pointer;
+}
+.op-view__btn.is-on {
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+  font-weight: 700;
+  box-shadow: 0 1px 2px oklch(0% 0 0 / 0.08);
+}
+
+/* 3D 건물 — 칸 색은 객실 상태 (.is-* 의 --c / --c-bg) */
+.op-3d {
+  margin-top: var(--pm-s3);
+}
+.op-3d__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.op-3d__floors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.op-3d__chip,
+.op-3d__turn {
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--pm-line);
+  border-radius: 999px;
+  background: var(--pm-surface);
+  color: var(--pm-ink-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.op-3d__chip.is-on {
+  border-color: var(--pm-ink);
+  background: var(--pm-ink);
+  color: var(--pm-surface);
+}
+.op-3d__turn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.op-3d__svg {
+  display: block;
+  width: 100%;
+  max-height: 560px;
+  margin-top: var(--pm-s3);
+  overflow: visible;
+}
+.op-3d__level,
+.op-3d__room {
+  transition: opacity 0.2s;
+}
+.op-3d__level.is-dim,
+.op-3d__room.is-dim {
+  opacity: 0.22;
+}
+.op-3d__slab-t {
+  fill: var(--pm-surface-sunken);
+  stroke: var(--pm-line);
+  stroke-width: 0.02;
+}
+.op-3d__slab-s {
+  fill: oklch(90% 0.006 250);
+}
+.op-3d__slab-s2 {
+  fill: oklch(94% 0.004 250);
+}
+.op-3d__flabel {
+  font-size: 0.34px;
+  font-weight: 700;
+  fill: var(--pm-muted);
+}
+.op-3d__flabel.is-on {
+  fill: var(--pm-ink);
+}
+.op-3d__room {
+  cursor: pointer;
+  outline: none;
+}
+.op-3d__t {
+  fill: color-mix(in oklch, var(--c) 30%, oklch(100% 0 0));
+  stroke: oklch(100% 0 0 / 0.7);
+  stroke-width: 0.02;
+}
+.op-3d__l {
+  fill: color-mix(in oklch, var(--c) 72%, oklch(100% 0 0));
+}
+.op-3d__r {
+  fill: color-mix(in oklch, var(--c) 55%, oklch(100% 0 0));
+}
+.op-3d__room.is-occupied .op-3d__t {
+  fill: var(--c-bg);
+}
+/* 판매 중지 — 바탕 토큰이 사선 무늬라 SVG 에는 회색 면으로 */
+.op-3d__room.is-outOfOrder .op-3d__t {
+  fill: oklch(88% 0.004 250);
+}
+.op-3d__room.is-outOfOrder .op-3d__l {
+  fill: oklch(62% 0.01 250);
+}
+.op-3d__room.is-outOfOrder .op-3d__r {
+  fill: oklch(72% 0.008 250);
+}
+.op-3d__level.is-hide,
+.op-3d__room.is-hide {
+  opacity: 0.04;
+  pointer-events: none;
+}
+.op-3d__no {
+  font-size: 0.27px;
+  font-weight: 700;
+  fill: var(--pm-ink);
+  pointer-events: none;
+}
+.op-3d__room:hover .op-3d__t,
+.op-3d__room:focus-visible .op-3d__t {
+  stroke: var(--pm-ink);
+  stroke-width: 0.05;
+}
+.op-3d__hint {
+  margin-top: 6px;
+  font-size: var(--pm-fs-cap);
+  color: var(--pm-muted);
+}
