@@ -5,7 +5,7 @@ import { VALLEY_WORD } from "./logo-paths";
 import "./brand.css";
 
 /** 우주밸리(숙박업 창업·인수 분석) 주소 — 배포 주소가 바뀌면 NEXT_PUBLIC_VALLEY_URL 로 */
-export const VALLEY_URL = process.env.NEXT_PUBLIC_VALLEY_URL ?? "https://43-203-4-200.sslip.io";
+export const VALLEY_URL = process.env.NEXT_PUBLIC_VALLEY_URL || "https://valley.woojoofintech.com";
 
 /**
  * 로고 겸 서비스 전환 — WOOJOO STAY | VALLEY.
