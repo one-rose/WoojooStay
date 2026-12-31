@@ -1,6 +1,6 @@
 import type { OpenAPIObject } from '@nestjs/swagger';
 import { describe, expect, it } from 'vitest';
-import { organizeDocs, TAGS } from './api-docs.js';
+import { organizeDocs, splitSummary, TAGS } from './api-docs.js';
 
 const op = () => ({ responses: {}, tags: ['예전 분류'] });
 const doc = (paths: string[]): OpenAPIObject =>
@@ -40,5 +40,10 @@ describe('API 설명서 분류', () => {
     const d = doc(['GET /api/v1/새로운/것']);
     expect(organizeDocs(d)).toEqual(['GET /새로운/것']);
     expect(Object.values(d.paths['/api/v1/새로운/것'])[0].tags[0]).toBe(TAGS.none.name);
+  });
+
+  it('긴 설명은 괄호 밖의 첫 — 에서 잘라 펼친 화면으로 옮긴다', () => {
+    expect(splitSummary('출근 QR 내용 (인쇄용 — 고정)')).toBeNull();
+    expect(splitSummary('퇴근 되돌리기 — 직원 본인, 5분 안')).toEqual(['퇴근 되돌리기', '직원 본인, 5분 안']);
   });
 });

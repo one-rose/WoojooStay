@@ -1,52 +1,44 @@
 import { Logger, type INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
+import { DOCS_CSS } from './docs-css.js';
 
 /**
- * API 설명서(Swagger) 정리 — 주소 모양으로 분류를 다시 붙이고, 화면에 나오는 순서를 정한다.
- * 컨트롤러의 @ApiTags 는 쓰지 않는다 (한 컨트롤러에 여러 분류가 섞여 있어서). 새 API 를 만들면 아래 RULES 에 맞는 줄이 있는지 본다 —
- * 어디에도 안 맞으면 '99 분류 안 됨' 으로 보이고 서버 시작 때 경고가 나온다.
+ * Swagger 정리 — 주소 모양으로 분류를 붙이고 순서를 정한다 (컨트롤러 @ApiTags 는 무시).
+ * 새 API 가 RULES 어디에도 안 맞으면 '분류 안 됨' 으로 보이고 서버 시작 때 경고.
  */
 
-type Tag = { name: string; description: string };
-const T = (name: string, who: string, login: string, more = ''): Tag => ({
-  name,
-  description: `누가 써요: ${who} · 로그인: ${login}${more ? ` — ${more}` : ''}`,
-});
+type Tag = { name: string; group: string };
+const G = { member: '회원 · 앱', owner: '사장님 · 직원', admin: '운영자', public: '랜딩' } as const;
 
 /** 설명서에 보이는 순서 그대로 */
 export const TAGS = {
-  health: T('00 서버 상태', '서버 감시', '필요 없음'),
-  auth: T(
-    '01 회원 · 로그인 · 가입',
-    '사장님 · 직원 앱 · 우주밸리',
-    '대부분 필요 없음',
-    '휴대폰 인증 → 가입 → 로그인 → 토큰',
-  ),
-  me: T('02 내 계정', '로그인한 누구나', '필요', '내 정보 · 광고 수신 · 탈퇴'),
-  notify: T('03 알림 · 알림 설정', '사장님 · 매니저', '필요'),
-  app: T('04 앱 전용 (푸시 · 설정 · 화면 넘기기)', '휴대폰 앱', '설정 조회만 필요 없음'),
-  property: T('10 업장 등록 · 정보', '사장님', '필요'),
-  members: T('11 직원 초대 · 권한', '사장님 · 매니저', '필요 (초대 링크 보기는 없음)'),
-  home: T('12 홈 · 여러 업장 현황', '사장님 · 매니저', '필요'),
-  reviews: T('13 리뷰 · AI 답글', '사장님 · 매니저', '필요'),
-  channels: T('14 예약 채널 연동', '사장님', '필요'),
-  ledger: T('15 매출장부', '사장님 · 매니저', '필요'),
-  expenses: T('16 지출 · 영수증 · 발주', '사장님 · 매니저 (발주 요청은 직원도)', '필요'),
-  ops: T('17 객실 · 현장 업무', '사장님 · 매니저 · 직원', '필요'),
-  staff: T('18 직원 관리 · 근무표', '사장님 · 매니저', '필요'),
-  clock: T('19 출퇴근 · 직원 본인 화면', '직원 · 사장님 · 매니저', '필요'),
-  payroll: T('20 급여 · 근로계약서', '사장님 (서명은 직원이 링크로)', '필요 (계약서 서명 링크는 없음)'),
-  billing: T('21 구독 · 결제', '사장님', '상품 보기만 필요 없음'),
-  adminAuth: T('30 운영자 로그인 · 2단계 인증', '운영자', '로그인 빼고 필요 (운영자 토큰)'),
-  adminHome: T('31 운영자 · 대시보드', '운영자', '운영자 토큰'),
-  adminProps: T('32 운영자 · 업장 지원', '운영자', '운영자 토큰', '업장 목록 · 담당 · 메모 · 수집 오류'),
-  adminUsers: T('33 운영자 · 회원 · 결제', '운영자', '운영자 토큰'),
-  adminPilot: T('34 운영자 · 실증 사업', '운영자', '운영자 토큰'),
-  adminComms: T('35 운영자 · 문의 · 공지', '운영자', '운영자 토큰'),
-  adminLogs: T('36 운영자 · 기록 (활동 · 문자 · 오류)', '운영자', '운영자 토큰'),
-  adminAccounts: T('37 운영자 계정 관리', '최고 관리자', '운영자 토큰'),
-  public: T('40 랜딩 (문의 접수)', '홈페이지 방문자', '필요 없음'),
-  none: T('99 분류 안 됨', '—', '—', 'api-docs.ts 의 RULES 에 줄을 추가해 주세요'),
+  health: { name: '서버 상태', group: G.member },
+  auth: { name: '회원 · 로그인', group: G.member },
+  me: { name: '내 계정', group: G.member },
+  notify: { name: '알림', group: G.member },
+  app: { name: '앱 전용', group: G.member },
+  property: { name: '업장', group: G.owner },
+  members: { name: '직원 초대 · 권한', group: G.owner },
+  home: { name: '홈 · 여러 업장', group: G.owner },
+  reviews: { name: '리뷰 · AI 답글', group: G.owner },
+  channels: { name: '예약 채널 연동', group: G.owner },
+  ledger: { name: '매출장부', group: G.owner },
+  expenses: { name: '지출 · 영수증 · 발주', group: G.owner },
+  ops: { name: '객실 · 현장 업무', group: G.owner },
+  staff: { name: '직원 · 근무표', group: G.owner },
+  clock: { name: '출퇴근', group: G.owner },
+  payroll: { name: '급여 · 근로계약서', group: G.owner },
+  billing: { name: '구독 · 결제', group: G.owner },
+  adminAuth: { name: '운영자 로그인 · 2단계 인증', group: G.admin },
+  adminHome: { name: '대시보드', group: G.admin },
+  adminProps: { name: '업장 지원', group: G.admin },
+  adminUsers: { name: '회원 · 결제 현황', group: G.admin },
+  adminPilot: { name: '실증 사업', group: G.admin },
+  adminComms: { name: '문의 · 공지', group: G.admin },
+  adminLogs: { name: '활동 · 문자 · 오류 기록', group: G.admin },
+  adminAccounts: { name: '운영자 계정', group: G.admin },
+  public: { name: '문의 접수', group: G.public },
+  none: { name: '분류 안 됨', group: '기타' },
 } satisfies Record<string, Tag>;
 type TagKey = keyof typeof TAGS;
 
@@ -120,6 +112,18 @@ const SUMMARIES: Record<string, string> = {
 };
 
 const PREFIX = '/api/v1';
+
+/** 괄호 밖의 첫 ' — ' 에서 자른다 */
+export function splitSummary(text: string): [string, string] | null {
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '(') depth++;
+    else if (c === ')') depth = Math.max(0, depth - 1);
+    else if (depth === 0 && text.startsWith(' — ', i)) return [text.slice(0, i), text.slice(i + 3)];
+  }
+  return null;
+}
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
 
 /** 분류 · 순서 · 설명을 다시 붙인다. 안 맞은 API 목록을 돌려준다 */
@@ -138,6 +142,12 @@ export function organizeDocs(doc: OpenAPIObject): string[] {
       if (!rule) unmatched.push(`${M} ${short}`);
       op.tags = [TAGS[key].name];
       op.summary ||= SUMMARIES[`${M} ${short}`];
+      // 목록에는 짧게 — ' — ' 뒤 설명은 펼쳤을 때 보이게 옮긴다
+      const cut = splitSummary(op.summary ?? '');
+      if (cut) {
+        op.summary = cut[0];
+        op.description = [cut[1], op.description].filter(Boolean).join('\n\n');
+      }
       first = Math.min(first, order.indexOf(key));
     }
     return { path, item, first };
@@ -146,27 +156,43 @@ export function organizeDocs(doc: OpenAPIObject): string[] {
   paths.sort((a, b) => a.first - b.first);
   doc.paths = Object.fromEntries(paths.map((p) => [p.path, p.item]));
   const used = new Set(paths.flatMap((p) => METHODS.flatMap((m) => p.item[m]?.tags ?? [])));
-  doc.tags = Object.values(TAGS).filter((t) => used.has(t.name));
+  doc.tags = Object.values(TAGS)
+    .filter((t) => used.has(t.name))
+    .map((t) => ({ name: t.name }));
   return unmatched;
 }
 
-const DESCRIPTION = `
-숙박업 운영 플랫폼 우주스테이의 API 예요. 주소는 모두 \`/api/v1/…\` 로 시작해요.
+/** 분류 묶음 제목 — 각 묶음의 첫 분류 위에 붙인다 */
+const GROUP_STARTS = Object.values(TAGS).reduce<Record<string, string>>((acc, t, i, all) => {
+  if (i === 0 || all[i - 1].group !== t.group) acc[t.name] = t.group;
+  return acc;
+}, {});
 
-**써 보는 순서**
-1. \`01 회원 · 로그인 · 가입\` → \`POST /auth/login\` 으로 \`accessToken\` 받기 (운영자는 \`30\` 의 \`POST /admin/auth/login\`)
-2. 오른쪽 위 **Authorize** 에 토큰 붙여 넣기 — 이후 요청에 자동으로 붙어요
-3. 업장 API 는 주소의 \`{propertyId}\` 에 \`GET /properties\` 로 받은 업장 id 를 넣어요
-
-**분류 번호** 0x 회원 · 앱 · 1x~2x 사장님 · 직원 화면 · 3x 운영자 · 4x 랜딩
-`.trim();
+const groupScript = `
+(() => {
+  const starts = ${JSON.stringify(GROUP_STARTS)};
+  const mark = () => {
+    const input = document.querySelector('.operation-filter-input');
+    if (input && input.placeholder !== '분류 · 주소로 찾기') input.placeholder = '분류 · 주소로 찾기';
+    document.querySelectorAll('.opblock-tag-section').forEach((sec) => {
+    const name = sec.querySelector('.opblock-tag')?.getAttribute('data-tag');
+    if (!name || !starts[name] || sec.previousElementSibling?.classList.contains('uz-group')) return;
+    const h = document.createElement('h2');
+    h.className = 'uz-group';
+    h.textContent = starts[name];
+    sec.before(h);
+    });
+  };
+  new MutationObserver(mark).observe(document.body, { childList: true, subtree: true });
+})();
+`;
 
 export function setupApiDocs(app: INestApplication, version: string) {
   const config = new DocumentBuilder()
     .setTitle('우주스테이 API')
-    .setDescription(DESCRIPTION)
+    .setDescription('주소는 모두 `/api/v1` 로 시작해요. 로그인해서 받은 토큰을 Authorize 에 넣으면 돼요.')
     .setVersion(version)
-    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: '로그인해서 받은 accessToken' })
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
     .build();
   SwaggerModule.setup(
     'api/docs',
@@ -180,13 +206,16 @@ export function setupApiDocs(app: INestApplication, version: string) {
     },
     {
       customSiteTitle: '우주스테이 API',
+      customCssUrl: 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css',
+      customCss: DOCS_CSS,
+      customJsStr: groupScript,
       swaggerOptions: {
         docExpansion: 'none',
         filter: true,
         persistAuthorization: true,
         displayRequestDuration: true,
-        tagsSorter: 'alpha',
-        defaultModelsExpandDepth: 0,
+        defaultModelsExpandDepth: -1,
+        tryItOutEnabled: true,
       },
     },
   );
