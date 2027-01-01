@@ -497,6 +497,73 @@ export interface ApiOrder {
   amount: number;
   category: ApiExpenseCategory;
   status: "REQUESTED" | "ORDERED" | "RECEIVED" | "CANCELLED";
+  vendorId?: string | null;
+  receivedQty?: number | null;
+  receivedAmount?: number | null;
+}
+export type ApiVendorTerms = "PER_ORDER" | "MONTH_END" | "MONTHLY" | "CARD";
+export type ApiPayMethod = "TRANSFER" | "CARD" | "CASH";
+export interface ApiVendorRow {
+  id: string;
+  name: string;
+  category: ApiExpenseCategory;
+  contactName: string | null;
+  phone: string | null;
+  bankName: string | null;
+  accountMasked: string | null;
+  accountHolder: string | null;
+  terms: ApiVendorTerms;
+  payDay: number | null;
+  memo: string | null;
+  isActive: boolean;
+  invoiceCount: number;
+  uncheckedCount: number;
+  invoiced: number;
+  paid: number;
+  unpaid: number;
+  dueDate: string | null;
+  overdue: boolean;
+}
+export interface ApiVendorList {
+  month: string;
+  vendors: ApiVendorRow[];
+  totals: { vendors: number; invoiced: number; invoiceCount: number; paid: number; unpaid: number; unpaidVendors: number; overdue: number };
+}
+export interface ApiVendorDetail {
+  invoices: { id: string; date: string; amount: number; memo: string | null; checked: boolean; fromOrder: boolean }[];
+  payments: { id: string; date: string; amount: number; method: ApiPayMethod; memo: string | null }[];
+}
+export interface ApiFixedCost {
+  id: string;
+  name: string;
+  category: ApiExpenseCategory;
+  amount: number;
+  payDay: number;
+  method: ApiPayMethod;
+  vendorId: string | null;
+  isActive: boolean;
+  nextDate: string;
+}
+export interface ApiVendorInput {
+  name: string;
+  category: ApiExpenseCategory;
+  contactName?: string;
+  phone?: string;
+  bankName?: string;
+  accountNo?: string;
+  accountHolder?: string;
+  terms: ApiVendorTerms;
+  payDay?: number;
+  memo?: string;
+  isActive?: boolean;
+}
+export interface ApiFixedInput {
+  name: string;
+  category: ApiExpenseCategory;
+  amount: number;
+  payDay: number;
+  method: ApiPayMethod;
+  isActive?: boolean;
 }
 export interface ApiReceipt {
   id: string;
@@ -1134,12 +1201,74 @@ export class PmsApiClient {
   registerReceipt(propertyId: string, receiptId: string, body: ApiExpenseInput) {
     return this.call<ApiExpenseItem>("POST", `/properties/${propertyId}/receipts/${receiptId}/register`, body);
   }
-  createOrder(propertyId: string, body: { item: string; qty: number; unit: string; vendor: string; amount: number }) {
+  /* 거래처 · 지급 · 고정비 */
+  vendors(propertyId: string, month?: string) {
+    return this.call<ApiVendorList>("GET", `/properties/${propertyId}/vendors${month ? `?month=${month}` : ""}`);
+  }
+  vendorDetail(propertyId: string, vendorId: string, month: string) {
+    return this.call<ApiVendorDetail>("GET", `/properties/${propertyId}/vendors/${vendorId}?month=${month}`);
+  }
+  createVendor(propertyId: string, body: ApiVendorInput) {
+    return this.call<unknown>("POST", `/properties/${propertyId}/vendors`, body);
+  }
+  updateVendor(propertyId: string, vendorId: string, body: ApiVendorInput) {
+    return this.call<unknown>("PUT", `/properties/${propertyId}/vendors/${vendorId}`, body);
+  }
+  removeVendor(propertyId: string, vendorId: string) {
+    return this.call<unknown>("DELETE", `/properties/${propertyId}/vendors/${vendorId}`);
+  }
+  addInvoice(propertyId: string, vendorId: string, body: { date: string; amount: number; memo?: string; checked: boolean }) {
+    return this.call<unknown>("POST", `/properties/${propertyId}/vendors/${vendorId}/invoices`, body);
+  }
+  checkInvoice(propertyId: string, invoiceId: string) {
+    return this.call<unknown>("POST", `/properties/${propertyId}/vendor-invoices/${invoiceId}/check`);
+  }
+  removeInvoice(propertyId: string, invoiceId: string) {
+    return this.call<void>("DELETE", `/properties/${propertyId}/vendor-invoices/${invoiceId}`);
+  }
+  addPayment(propertyId: string, vendorId: string, body: { date: string; amount: number; method: ApiPayMethod; memo?: string }) {
+    return this.call<unknown>("POST", `/properties/${propertyId}/vendors/${vendorId}/payments`, body);
+  }
+  removePayment(propertyId: string, paymentId: string) {
+    return this.call<void>("DELETE", `/properties/${propertyId}/vendor-payments/${paymentId}`);
+  }
+  batchPay(propertyId: string, body: { date: string; items: { vendorId: string; amount: number }[] }) {
+    return this.call<unknown>("POST", `/properties/${propertyId}/vendor-payments/batch`, body);
+  }
+  /** 대량이체 파일 — 화면의 route handler 가 그대로 흘려보낸다 (토큰은 서버에만) */
+  transferFile(propertyId: string, vendorIds: string[]) {
+    const q = new URLSearchParams({ vendorIds: vendorIds.join(",") });
+    return fetch(`${this.baseUrl.replace(/\/$/, "")}/api/v1/properties/${propertyId}/vendor-payments/transfer-file?${q}`, {
+      headers: this.baseHeaders(),
+      cache: "no-store",
+    });
+  }
+  fixedCosts(propertyId: string) {
+    return this.call<{ items: ApiFixedCost[]; monthly: number }>("GET", `/properties/${propertyId}/fixed-costs`);
+  }
+  createFixed(propertyId: string, body: ApiFixedInput) {
+    return this.call<unknown>("POST", `/properties/${propertyId}/fixed-costs`, body);
+  }
+  updateFixed(propertyId: string, fixedId: string, body: ApiFixedInput) {
+    return this.call<unknown>("PUT", `/properties/${propertyId}/fixed-costs/${fixedId}`, body);
+  }
+  removeFixed(propertyId: string, fixedId: string) {
+    return this.call<void>("DELETE", `/properties/${propertyId}/fixed-costs/${fixedId}`);
+  }
+
+  createOrder(
+    propertyId: string,
+    body: { item: string; qty: number; unit: string; vendor: string; amount: number; vendorId?: string },
+  ) {
     return this.call<ApiOrder>("POST", `/properties/${propertyId}/orders`, body);
   }
-  setOrderStatus(propertyId: string, orderId: string, status: "ORDERED" | "RECEIVED" | "CANCELLED") {
-    return this.call<ApiOrder>("PATCH", `/properties/${propertyId}/orders/${orderId}`, { status });
+  setOrderStatus(propertyId: string, orderId: string, status: "ORDERED" | "RECEIVED" | "CANCELLED", receivedQty?: number) {
+    return this.call<ApiOrder>("PATCH", `/properties/${propertyId}/orders/${orderId}`, {
+      status,
+      ...(receivedQty === undefined ? {} : { receivedQty }),
+    });
   }
+
 
   /* 현장 업무 */
   ops(propertyId: string) {

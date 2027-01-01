@@ -82,6 +82,8 @@ export {
   toReviewInbox,
   toRoomLog,
   toStaffMe,
+  toApiTerms,
+  toVendorDetail,
 } from "./pms/api/mappers";
 export { toAdminOperators, toAdminPropertyDetail } from "./pms/api/admin-detail";
 export { toAdminAttention, toAdminPilotKpi, toSupportNote, toSurvey as toAdminSurvey } from "./pms/api/admin-pilot";

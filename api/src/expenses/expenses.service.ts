@@ -64,6 +64,9 @@ const toOrder = (o: PurchaseOrder) => ({
   category: o.category,
   status: o.status,
   expenseId: o.expenseId,
+  vendorId: o.vendorId,
+  receivedQty: o.receivedQty,
+  receivedAmount: o.receivedAmount,
 });
 
 const toReceipt = (r: Receipt) => ({
@@ -260,26 +263,45 @@ export class ExpensesService {
 
   // ─── F6-04 발주 ─────────────────────────────────────
   async createOrder(propertyId: string, userId: string, dto: OrderDto) {
+    const vendor = dto.vendorId
+      ? await this.prisma.vendor.findFirst({ where: { id: dto.vendorId, propertyId } })
+      : null;
+    if (dto.vendorId && !vendor) throw Errors.notFound('거래처');
     const o = await this.prisma.purchaseOrder.create({
       data: {
         propertyId,
         itemName: dto.item.trim(),
         quantity: dto.qty,
         unit: dto.unit.trim(),
-        vendor: dto.vendor.trim(),
+        vendor: vendor?.name ?? dto.vendor.trim(),
+        vendorId: vendor?.id ?? null,
         amount: dto.amount,
-        category: dto.category ?? 'AMENITY',
+        category: dto.category ?? vendor?.category ?? 'AMENITY',
         createdById: userId,
       },
     });
     return toOrder(o);
   }
 
-  /** 입고 확인하면 지출로 자동 등록 */
-  async setOrderStatus(propertyId: string, userId: string, id: string, status: 'ORDERED' | 'RECEIVED' | 'CANCELLED') {
-    const o = await this.prisma.purchaseOrder.findFirst({ where: { id, propertyId } });
+  /**
+   * 입고 확인하면 지출로 자동 등록. 입고 수량이 발주보다 적으면 받은 만큼만 (단가 × 입고 수량).
+   * 등록된 거래처의 발주면 그 거래처 매입(거래명세서)으로도 잡는다 — 지급 관리의 미지급금에 들어간다.
+   */
+  async setOrderStatus(
+    propertyId: string,
+    userId: string,
+    id: string,
+    status: 'ORDERED' | 'RECEIVED' | 'CANCELLED',
+    receivedQty?: number,
+  ) {
+    const o = await this.prisma.purchaseOrder.findFirst({ where: { id, propertyId }, include: { vendorRef: true } });
     if (!o) throw Errors.notFound('발주');
     if (o.status === 'RECEIVED' || o.status === 'CANCELLED') throw Errors.orderClosed();
+    if (status === 'RECEIVED' && receivedQty !== undefined && receivedQty > o.quantity)
+      throw Errors.validation('입고 수량이 발주 수량보다 많아요.');
+    const qty = status === 'RECEIVED' ? (receivedQty ?? o.quantity) : null;
+    const amount = qty === null ? null : qty === o.quantity ? o.amount : Math.round((o.amount * qty) / o.quantity);
+    const short = qty === null ? 0 : o.quantity - qty;
     const now = new Date();
     // 아직 열려 있을 때만 상태를 바꾸고(먼저 잡기), 입고면 같은 트랜잭션에서 지출 등록 — 두 번 눌러도 지출은 하나
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -289,10 +311,14 @@ export class ExpensesService {
           status,
           orderedAt: status === 'ORDERED' ? now : undefined,
           receivedAt: status === 'RECEIVED' ? now : undefined,
+          ...(qty === null ? {} : { receivedQty: qty, receivedAmount: amount }),
         },
       });
       if (claimed.count === 0) throw Errors.orderClosed();
       if (status !== 'RECEIVED') return tx.purchaseOrder.findUniqueOrThrow({ where: { id } });
+      // 하나도 안 왔으면 지출 없이 닫는다
+      if (!amount) return tx.purchaseOrder.findUniqueOrThrow({ where: { id } });
+      const memo = `${o.itemName} ${qty}${o.unit}${short ? ` (미입고 ${short}${o.unit})` : ''}`;
       const e = await tx.expense.create({
         data: this.expenseData(
           propertyId,
@@ -301,12 +327,37 @@ export class ExpensesService {
             date: kstDate(now),
             vendor: o.vendor,
             category: o.category,
-            amount: o.amount,
-            memo: `${o.itemName} ${o.quantity}${o.unit}`,
+            amount,
+            memo,
           },
           'ORDER',
         ),
       });
+      if (o.vendorRef) {
+        await tx.vendorInvoice.create({
+          data: {
+            propertyId,
+            vendorId: o.vendorRef.id,
+            invoiceDate: dateOnly(kstDate(now)),
+            amount,
+            memo,
+            orderId: o.id,
+            expenseId: e.id,
+            createdById: userId,
+          },
+        });
+        if (o.vendorRef.terms === 'CARD')
+          await tx.vendorPayment.create({
+            data: {
+              propertyId,
+              vendorId: o.vendorRef.id,
+              paidDate: dateOnly(kstDate(now)),
+              amount,
+              method: 'CARD',
+              createdById: userId,
+            },
+          });
+      }
       return tx.purchaseOrder.update({ where: { id }, data: { expenseId: e.id } });
     });
     return toOrder(updated);

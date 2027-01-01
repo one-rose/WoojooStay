@@ -321,8 +321,14 @@ export interface ExpenseActions {
     unit: string;
     vendor: string;
     amount: number;
+    vendorId?: string;
   }) => Promise<ActionResult>;
-  setOrderStatus: (orderId: string, status: "ordered" | "received" | "cancelled") => Promise<ActionResult>;
+  /** received 면 입고 수량(덜 왔으면 발주보다 적게) */
+  setOrderStatus: (
+    orderId: string,
+    status: "ordered" | "received" | "cancelled",
+    receivedQty?: number,
+  ) => Promise<ActionResult>;
 }
 
 /** 설정 (F0-02 · F0-03 · F0-08 · F0-09 · F0-13) */

@@ -1,5 +1,9 @@
 import { kstMinute as adminKstMinute, toActivation } from "./admin-pilot";
 import type {
+  FixedCostItem,
+  VendorDetail,
+  VendorList,
+  VendorTerms,
   BillingState,
   PortfolioAlertKind,
   PortfolioData,
@@ -73,6 +77,10 @@ import type {
   ApiReview,
   ApiShift,
   ApiSyncIssue,
+  ApiFixedCost,
+  ApiVendorDetail,
+  ApiVendorList,
+  ApiVendorTerms,
 } from "./client";
 import { kstDay } from "@/shared";
 
@@ -440,6 +448,9 @@ export function toExpenses(d: ApiExpenses, sample: ExpenseData["receiptSample"])
       vendor: o.vendor,
       amount: o.amount,
       status: lower(o.status),
+      vendorId: o.vendorId ?? null,
+      receivedQty: o.receivedQty ?? null,
+      receivedAmount: o.receivedAmount ?? null,
     })),
     receiptSample: sample,
     pendingReceipts: d.pendingReceipts.map((r) => ({
@@ -741,5 +752,38 @@ export function fromScheduleKind(k: ScheduleKindInput): ApiShiftKindInput {
     color: k.color,
     category: k.category.toUpperCase() as ApiShiftKindInput["category"],
     ...(off ? {} : { startTime: k.startTime ?? undefined, endTime: k.endTime ?? undefined }),
+  };
+}
+
+/* ── 거래처 · 지급 · 고정비 ── */
+
+const TERMS: Record<ApiVendorTerms, VendorTerms> = {
+  PER_ORDER: "perOrder",
+  MONTH_END: "monthEnd",
+  MONTHLY: "monthly",
+  CARD: "card",
+};
+export const toApiTerms = (t: VendorTerms): ApiVendorTerms =>
+  (Object.keys(TERMS) as ApiVendorTerms[]).find((k) => TERMS[k] === t) ?? "MONTH_END";
+
+export function toVendorList(d: ApiVendorList): VendorList {
+  return {
+    month: d.month,
+    totals: d.totals,
+    vendors: d.vendors.map((v) => ({ ...v, category: lower(v.category), terms: TERMS[v.terms] })),
+  };
+}
+
+export function toVendorDetail(d: ApiVendorDetail): VendorDetail {
+  return {
+    invoices: d.invoices,
+    payments: d.payments.map((p) => ({ ...p, method: lower(p.method) })),
+  };
+}
+
+export function toFixedCosts(d: { items: ApiFixedCost[]; monthly: number }): { items: FixedCostItem[]; monthly: number } {
+  return {
+    monthly: d.monthly,
+    items: d.items.map((f) => ({ ...f, category: lower(f.category), method: lower(f.method) })),
   };
 }

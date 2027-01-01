@@ -143,6 +143,8 @@ export const Errors = {
       'SOLE_OWNER',
       `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` 외 ${names.length - 3}곳` : ''}의 사장님이 나 혼자예요. 다른 사장님을 지정하거나 고객센터에 업장 정리를 요청한 뒤 탈퇴해 주세요.`,
     ),
+  vendorNameTaken: (name: string) =>
+    new AppError(HttpStatus.CONFLICT, 'VENDOR_NAME_TAKEN', `'${name}' 거래처가 이미 있어요.`),
   roomNoTaken: (no: string) => new AppError(HttpStatus.CONFLICT, 'ROOM_NO_TAKEN', `${no}호는 이미 등록돼 있어요.`),
   roomStatusConflict: () =>
     new AppError(HttpStatus.CONFLICT, 'ROOM_STATUS_CONFLICT', '다른 사람이 먼저 바꿨어요. 새로고침해 주세요.'),

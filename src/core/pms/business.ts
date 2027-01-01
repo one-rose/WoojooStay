@@ -255,6 +255,125 @@ export interface PurchaseOrder {
   vendor: string;
   amount: number;
   status: "requested" | "ordered" | "received" | "cancelled";
+  /** 등록된 거래처 발주면 그 id */
+  vendorId?: string | null;
+  /** 입고 수량 · 금액 (입고 전 null) */
+  receivedQty?: number | null;
+  receivedAmount?: number | null;
+}
+
+/** 거래처 정산 조건 — 건별 · 월말 · 매월 N일 · 카드 */
+export type VendorTerms = "perOrder" | "monthEnd" | "monthly" | "card";
+export type PayMethod = "transfer" | "card" | "cash";
+
+/** 거래처 — 그 달 매입 · 지급 · 미지급금 */
+export interface VendorRow {
+  id: string;
+  name: string;
+  category: ExpenseCategory;
+  contactName: string | null;
+  phone: string | null;
+  bankName: string | null;
+  /** 계좌번호 끝 4자리 (***2281) */
+  accountMasked: string | null;
+  accountHolder: string | null;
+  terms: VendorTerms;
+  payDay: number | null;
+  memo: string | null;
+  isActive: boolean;
+  invoiceCount: number;
+  /** 확인 필요 명세서 수 */
+  uncheckedCount: number;
+  invoiced: number;
+  paid: number;
+  unpaid: number;
+  dueDate: string | null;
+  overdue: boolean;
+}
+
+export interface VendorList {
+  month: string;
+  vendors: readonly VendorRow[];
+  totals: {
+    vendors: number;
+    invoiced: number;
+    invoiceCount: number;
+    paid: number;
+    unpaid: number;
+    unpaidVendors: number;
+    overdue: number;
+  };
+  /** 체험 모드: 거래처를 눌렀을 때 보일 예시 내역 */
+  sampleDetail?: VendorDetail;
+}
+
+export interface VendorDetail {
+  invoices: readonly {
+    id: string;
+    date: string;
+    amount: number;
+    memo: string | null;
+    checked: boolean;
+    fromOrder: boolean;
+  }[];
+  payments: readonly { id: string; date: string; amount: number; method: PayMethod; memo: string | null }[];
+}
+
+export interface FixedCostItem {
+  id: string;
+  name: string;
+  category: ExpenseCategory;
+  amount: number;
+  payDay: number;
+  method: PayMethod;
+  vendorId: string | null;
+  isActive: boolean;
+  nextDate: string;
+}
+
+export interface VendorInput {
+  name: string;
+  category: ExpenseCategory;
+  contactName?: string;
+  phone?: string;
+  bankName?: string;
+  /** 비우면 그대로, "-" 면 지움 */
+  accountNo?: string;
+  accountHolder?: string;
+  terms: VendorTerms;
+  payDay?: number;
+  memo?: string;
+  isActive?: boolean;
+}
+
+export interface FixedCostInput {
+  name: string;
+  category: ExpenseCategory;
+  amount: number;
+  payDay: number;
+  method: PayMethod;
+  isActive?: boolean;
+}
+
+/** 거래처 · 지급 · 고정비 (사장님 · 매니저) */
+export interface VendorActions {
+  vendorDetail: (vendorId: string, month: string) => Promise<ActionResult<VendorDetail>>;
+  saveVendor: (vendorId: string | null, input: VendorInput) => Promise<ActionResult>;
+  removeVendor: (vendorId: string) => Promise<ActionResult>;
+  addInvoice: (
+    vendorId: string,
+    input: { date: string; amount: number; memo?: string; checked: boolean },
+  ) => Promise<ActionResult>;
+  checkInvoice: (invoiceId: string) => Promise<ActionResult>;
+  removeInvoice: (invoiceId: string) => Promise<ActionResult>;
+  addPayment: (
+    vendorId: string,
+    input: { date: string; amount: number; method: PayMethod; memo?: string },
+  ) => Promise<ActionResult>;
+  removePayment: (paymentId: string) => Promise<ActionResult>;
+  batchPay: (date: string, items: readonly { vendorId: string; amount: number }[]) => Promise<ActionResult>;
+  saveFixed: (fixedId: string | null, input: FixedCostInput) => Promise<ActionResult>;
+  removeFixed: (fixedId: string) => Promise<ActionResult>;
 }
 
 export interface ExpenseData {
@@ -271,6 +390,10 @@ export interface ExpenseData {
   receiptSample: { vendor: string; date: string; amount: number; category: ExpenseCategory };
   /** 실서버: 올렸지만 아직 지출로 등록하지 않은 영수증 */
   pendingReceipts?: readonly ReceiptScan[];
+  /** 거래처 · 지급 관리 (사장님 · 매니저만 — 직원이면 없음) */
+  vendors?: VendorList;
+  /** 고정비 */
+  fixed?: { items: readonly FixedCostItem[]; monthly: number };
 }
 
 export interface ReceiptScan {

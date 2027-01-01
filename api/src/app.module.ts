@@ -7,6 +7,7 @@ import { AdminModule } from './admin/admin.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { ExpensesModule } from './expenses/expenses.module.js';
+import { VendorsModule } from './vendors/vendors.module.js';
 import { LedgerModule } from './ledger/ledger.module.js';
 import { StaffModule } from './staff/staff.module.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -57,6 +58,7 @@ import { SmsModule } from './sms/sms.module.js';
     LedgerModule,
     StaffModule,
     ExpensesModule,
+    VendorsModule,
     OpsModule,
     PortfolioModule,
   ],

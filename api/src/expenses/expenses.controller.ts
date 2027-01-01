@@ -125,6 +125,6 @@ export class ExpensesController {
     @CurrentUser() user: AuthUser,
     @Body() dto: OrderStatusDto,
   ) {
-    return this.expenses.setOrderStatus(propertyId, user.id, id, dto.status);
+    return this.expenses.setOrderStatus(propertyId, user.id, id, dto.status, dto.receivedQty);
   }
 }

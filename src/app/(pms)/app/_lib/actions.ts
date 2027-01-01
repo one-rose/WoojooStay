@@ -26,6 +26,10 @@ import type {
   SignupInput,
   StaffActions,
   StaffMonthAttendance,
+  FixedCostInput,
+  PayMethod,
+  VendorDetail,
+  VendorInput,
 } from "@/core";
 import { redirect } from "next/navigation";
 import {
@@ -42,6 +46,8 @@ import {
   toPortfolioPeople,
   toReview,
   toRoomLog,
+  toApiTerms,
+  toVendorDetail,
   type ApiPlanCode,
 } from "@/infrastructure";
 import { safeAppPath } from "@/shared";
@@ -572,12 +578,79 @@ export async function addOrderAction(input: {
   unit: string;
   vendor: string;
   amount: number;
+  vendorId?: string;
 }) {
   return act((api, pid) => api.createOrder(pid, input));
 }
 
-export async function setOrderStatusAction(orderId: string, status: "ordered" | "received" | "cancelled") {
-  return act((api, pid) => api.setOrderStatus(pid, orderId, upper(status)));
+export async function setOrderStatusAction(
+  orderId: string,
+  status: "ordered" | "received" | "cancelled",
+  receivedQty?: number,
+) {
+  return act((api, pid) => api.setOrderStatus(pid, orderId, upper(status), receivedQty));
+}
+
+/* ── 거래처 · 지급 · 고정비 ── */
+
+export async function vendorDetailAction(vendorId: string, month: string): Promise<ActionResult<VendorDetail>> {
+  const { api, propertyId } = await authed();
+  try {
+    return { ok: true, data: toVendorDetail(await api.vendorDetail(propertyId, vendorId, month)) };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const vendorBody = (v: VendorInput) => ({ ...v, category: upper(v.category), terms: toApiTerms(v.terms) });
+
+export async function saveVendorAction(vendorId: string | null, input: VendorInput) {
+  return act((api, pid) =>
+    vendorId ? api.updateVendor(pid, vendorId, vendorBody(input)) : api.createVendor(pid, vendorBody(input)),
+  );
+}
+
+export async function removeVendorAction(vendorId: string) {
+  return act((api, pid) => api.removeVendor(pid, vendorId));
+}
+
+export async function addInvoiceAction(
+  vendorId: string,
+  input: { date: string; amount: number; memo?: string; checked: boolean },
+) {
+  return act((api, pid) => api.addInvoice(pid, vendorId, input));
+}
+
+export async function checkInvoiceAction(invoiceId: string) {
+  return act((api, pid) => api.checkInvoice(pid, invoiceId));
+}
+
+export async function removeInvoiceAction(invoiceId: string) {
+  return act((api, pid) => api.removeInvoice(pid, invoiceId));
+}
+
+export async function addPaymentAction(
+  vendorId: string,
+  input: { date: string; amount: number; method: PayMethod; memo?: string },
+) {
+  return act((api, pid) => api.addPayment(pid, vendorId, { ...input, method: upper(input.method) }));
+}
+
+export async function removePaymentAction(paymentId: string) {
+  return act((api, pid) => api.removePayment(pid, paymentId));
+}
+
+export async function batchPayAction(date: string, items: readonly { vendorId: string; amount: number }[]) {
+  return act((api, pid) => api.batchPay(pid, { date, items: [...items] }));
+}
+
+export async function saveFixedAction(fixedId: string | null, input: FixedCostInput) {
+  const body = { ...input, category: upper(input.category), method: upper(input.method) };
+  return act((api, pid) => (fixedId ? api.updateFixed(pid, fixedId, body) : api.createFixed(pid, body)));
+}
+
+export async function removeFixedAction(fixedId: string) {
+  return act((api, pid) => api.removeFixed(pid, fixedId));
 }
 
 /* ── 설정 (F0-02 · F0-03 · F0-08 · F0-09 · F0-13) ── */

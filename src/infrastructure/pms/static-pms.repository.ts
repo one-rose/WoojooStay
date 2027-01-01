@@ -250,6 +250,8 @@ export class StaticPmsRepository implements PmsRepository {
       sales: ledgerTotals(B.LEDGER_CHANNELS).sales,
       items: B.EXPENSES,
       orders: B.ORDERS,
+      vendors: { ...B.VENDORS, sampleDetail: B.VENDOR_DETAIL },
+      fixed: B.FIXED_COSTS,
       receiptSample: { vendor: "조식 식자재(가락시장)", date: "2026-11-10", amount: 184_500, category: "food" },
     };
   }

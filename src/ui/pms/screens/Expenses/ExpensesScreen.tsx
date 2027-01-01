@@ -11,7 +11,10 @@ import {
   type ExpenseData,
   type ExpenseInput,
   type ExpenseItem,
+  type FixedCostItem,
   type PurchaseOrder,
+  type VendorActions,
+  type VendorRow,
 } from "@/core";
 import { cx, formatNumber, formatWon, josa } from "@/shared";
 import {
@@ -28,25 +31,25 @@ import {
   Tabs,
   type BadgeTone,
 } from "../../components";
+import { FixedDialog, FixedPanel, PayPanel, VendorDialog, VendorsPanel } from "./VendorPanels";
 import "./expenses.css";
 
-type Tab = "summary" | "receipt" | "orders";
+type Tab = "summary" | "receipt" | "orders" | "vendors" | "pay" | "fixed";
 
-const TABS = [
+const BASE_TABS: { id: Tab; label: string }[] = [
   { id: "summary", label: "지출 현황" },
   { id: "receipt", label: "영수증 등록" },
   { id: "orders", label: "발주" },
-] as const;
+];
+/** 사장님 · 매니저만 — 거래처 · 지급 관리 · 고정비 */
+const LEAD_TABS: { id: Tab; label: string }[] = [
+  { id: "vendors", label: "거래처" },
+  { id: "pay", label: "지급 관리" },
+  { id: "fixed", label: "고정비" },
+];
 
-export const EXPENSE_LABEL: Record<ExpenseCategory, string> = {
-  amenity: "객실용품",
-  utility: "전기·가스·수도",
-  laundry: "세탁·린넨",
-  food: "조식 식자재",
-  repair: "수리·설비",
-  tax: "세금·공과금",
-  etc: "기타",
-};
+export { EXPENSE_LABEL } from "./expense-labels";
+import { EXPENSE_LABEL } from "./expense-labels";
 const SOURCE = { card: "카드", receipt: "영수증", order: "발주", manual: "직접 입력" } as const;
 const ORDER: Record<PurchaseOrder["status"], { tone: BadgeTone; label: string }> = {
   requested: { tone: "warn", label: "발주 요청" },
@@ -86,11 +89,13 @@ const shiftMonth = (m: string, n: number) => {
 export function ExpensesScreen({
   data,
   actions,
+  vendorActions,
   today,
   navigable = false,
 }: {
   data: ExpenseData;
   actions?: ExpenseActions;
+  vendorActions?: VendorActions;
   today?: string;
   /** 실서버면 이전·다음 달로 이동 (?month=YYYY-MM) */
   navigable?: boolean;
@@ -111,8 +116,15 @@ export function ExpensesScreen({
   }
   const orders = data.orders.map((o) => (orderStatus[o.id] ? { ...o, status: orderStatus[o.id] } : o));
   const [dialog, setDialog] = useState<
-    { kind: "expense"; item?: ExpenseItem } | { kind: "order" } | { kind: "delete"; item: ExpenseItem } | null
+    | { kind: "expense"; item?: ExpenseItem }
+    | { kind: "order" }
+    | { kind: "delete"; item: ExpenseItem }
+    | { kind: "receive"; order: PurchaseOrder }
+    | { kind: "vendor"; vendor: VendorRow | null }
+    | { kind: "fixed"; item: FixedCostItem | null }
+    | null
   >(null);
+  const tabs = data.vendors ? [...BASE_TABS, ...LEAD_TABS] : BASE_TABS;
   const [note, setNote] = useState<{ bad: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const total = data.items.reduce((s, e) => s + e.amount, 0);
@@ -137,12 +149,21 @@ export function ExpensesScreen({
       router.refresh();
     });
 
-  const moveOrder = (o: PurchaseOrder, status: "ordered" | "received") =>
+  const moveOrder = (o: PurchaseOrder, status: "ordered" | "received", receivedQty?: number) =>
     run(
-      () => actions!.setOrderStatus(o.id, status),
-      status === "received" ? `${o.item} 입고를 확인하고 지출로 등록했어요.` : `${josa(o.item, "을/를")} 발주했어요.`,
-      () => setOrderStatus((prev) => ({ ...prev, [o.id]: status })),
+      () => actions!.setOrderStatus(o.id, status, receivedQty),
+      status === "received"
+        ? receivedQty !== undefined && receivedQty < o.qty
+          ? `${o.item} ${formatNumber(receivedQty)}${o.unit}만 입고 처리했어요 (미입고 ${formatNumber(o.qty - receivedQty)}${o.unit}).`
+          : `${o.item} 입고를 확인하고 지출로 등록했어요.`
+        : `${josa(o.item, "을/를")} 발주했어요.`,
+      () => {
+        setOrderStatus((prev) => ({ ...prev, [o.id]: status }));
+        setDialog(null);
+      },
     );
+  /** 거래처 · 고정비 저장은 vendorActions 로 (체험 모드면 run 이 안내만) */
+  const vrun: typeof run = (fn, done, after) => run(fn, done, after);
 
   const headActions =
     tab === "summary" ? (
@@ -158,20 +179,24 @@ export function ExpensesScreen({
       <PmButton icon="edit" onClick={() => setDialog({ kind: "expense" })}>
         영수증 없이 직접 입력
       </PmButton>
-    ) : (
+    ) : tab === "orders" ? (
       <PmButton variant="primary" icon="edit" onClick={() => setDialog({ kind: "order" })}>
         발주 등록
       </PmButton>
-    );
+    ) : tab === "vendors" ? (
+      <PmButton variant="primary" icon="plus" onClick={() => setDialog({ kind: "vendor", vendor: null })}>
+        거래처 등록
+      </PmButton>
+    ) : tab === "fixed" ? (
+      <PmButton variant="primary" icon="plus" onClick={() => setDialog({ kind: "fixed", item: null })}>
+        고정비 등록
+      </PmButton>
+    ) : null;
 
   return (
     <div className="ex">
-      <PageHead
-        title="지출관리"
-        desc="객실용품·공과금·세탁비 같은 운영비를 항목별로 모아 매출과 함께 봐요."
-        actions={headActions}
-      />
-      <Tabs items={TABS} value={tab} onChange={setTab} label="지출관리 보기" />
+      <PageHead title="지출관리" desc="객실용품·공과금·세탁비 등 운영비를 항목별로 관리해요." actions={headActions} />
+      <Tabs items={tabs} value={tab} onChange={setTab} label="지출관리 보기" />
       {note && (
         <p className={cx("ex-msg", note.bad && "is-bad")} role={note.bad ? "alert" : "status"}>
           {note.text}
@@ -361,7 +386,11 @@ export function ExpensesScreen({
                       </td>
                       <td className="is-num">
                         {o.status === "ordered" && (
-                          <PmButton size="sm" disabled={pending} onClick={() => moveOrder(o, "received")}>
+                          <PmButton
+                            size="sm"
+                            disabled={pending}
+                            onClick={() => setDialog({ kind: "receive", order: o })}
+                          >
                             입고 확인
                           </PmButton>
                         )}
@@ -370,7 +399,15 @@ export function ExpensesScreen({
                             발주하기
                           </PmButton>
                         )}
-                        {o.status === "received" && <span className="is-muted">지출 등록됨</span>}
+                        {o.status === "received" &&
+                          (o.receivedQty != null && o.receivedQty < o.qty ? (
+                            <span className="ex-late">
+                              미입고 {formatNumber(o.qty - o.receivedQty)}
+                              {o.unit}
+                            </span>
+                          ) : (
+                            <span className="is-muted">지출 등록됨</span>
+                          ))}
                       </td>
                     </tr>
                   );
@@ -426,8 +463,95 @@ export function ExpensesScreen({
           <p className="ex-note">지운 지출은 되돌릴 수 없어요. 월 합계와 항목별 지출에서도 빠져요.</p>
         </Modal>
       )}
+      {tab === "vendors" && data.vendors && (
+        <VendorsPanel
+          list={data.vendors}
+          actions={vendorActions}
+          today={day}
+          pending={pending}
+          run={vrun}
+          onNewVendor={() => setDialog({ kind: "vendor", vendor: null })}
+          onEditVendor={(v) => setDialog({ kind: "vendor", vendor: v })}
+        />
+      )}
+      {tab === "pay" && data.vendors && (
+        <PayPanel list={data.vendors} actions={vendorActions} today={day} pending={pending} run={vrun} />
+      )}
+      {tab === "fixed" && data.fixed && (
+        <FixedPanel
+          fixed={data.fixed}
+          monthTotal={total}
+          pending={pending}
+          run={vrun}
+          actions={vendorActions}
+          onEdit={(item) => setDialog({ kind: "fixed", item })}
+        />
+      )}
+      {dialog?.kind === "vendor" && (
+        <VendorDialog
+          vendor={dialog.vendor}
+          pending={pending}
+          onClose={() => setDialog(null)}
+          onSubmit={(input) => {
+            const id = dialog.vendor?.id ?? null;
+            vrun(
+              () => vendorActions!.saveVendor(id, input),
+              id ? `${input.name} 거래처를 고쳤어요.` : `${input.name} 거래처를 등록했어요.`,
+              () => setDialog(null),
+            );
+          }}
+          onRemove={
+            dialog.vendor
+              ? () => {
+                  const v = dialog.vendor!;
+                  vrun(
+                    () => vendorActions!.removeVendor(v.id),
+                    `${v.name} 거래처를 지웠어요. 거래 기록이 있으면 '거래 중지'로 남겨요.`,
+                    () => setDialog(null),
+                  );
+                }
+              : undefined
+          }
+        />
+      )}
+      {dialog?.kind === "fixed" && (
+        <FixedDialog
+          item={dialog.item}
+          pending={pending}
+          onClose={() => setDialog(null)}
+          onSubmit={(input) => {
+            const id = dialog.item?.id ?? null;
+            vrun(
+              () => vendorActions!.saveFixed(id, input),
+              id ? `${input.name} 고정비를 고쳤어요.` : `${input.name} 고정비를 등록했어요.`,
+              () => setDialog(null),
+            );
+          }}
+          onRemove={
+            dialog.item
+              ? () => {
+                  const f = dialog.item!;
+                  vrun(
+                    () => vendorActions!.removeFixed(f.id),
+                    `${f.name} 고정비를 지웠어요.`,
+                    () => setDialog(null),
+                  );
+                }
+              : undefined
+          }
+        />
+      )}
+      {dialog?.kind === "receive" && (
+        <ReceiveDialog
+          order={dialog.order}
+          pending={pending}
+          onClose={() => setDialog(null)}
+          onSubmit={(q) => moveOrder(dialog.order, "received", q)}
+        />
+      )}
       {dialog?.kind === "order" && (
         <OrderDialog
+          vendors={data.vendors?.vendors.filter((v) => v.isActive) ?? []}
           pending={pending}
           onClose={() => setDialog(null)}
           onSubmit={(o) =>
@@ -705,14 +829,71 @@ function ExpenseDialog({
   );
 }
 
-function OrderDialog({
+/** 입고 확인 — 덜 왔으면 입고 수량을 줄여서 받은 만큼만 지출 · 매입으로 */
+function ReceiveDialog({
+  order,
   pending,
   onClose,
   onSubmit,
 }: {
+  order: PurchaseOrder;
   pending: boolean;
   onClose: () => void;
-  onSubmit: (o: { item: string; qty: number; unit: string; vendor: string; amount: number }) => void;
+  onSubmit: (receivedQty: number) => void;
+}) {
+  const [qty, setQty] = useState(formatNumber(order.qty));
+  const n = Number(qty.replace(/\D/g, ""));
+  const ok = qty !== "" && n <= order.qty;
+  const amount = order.qty ? Math.round((order.amount * n) / order.qty) : 0;
+  return (
+    <Modal
+      title="입고 확인"
+      desc={`${order.vendor}, ${order.item} 발주 수량 ${formatNumber(order.qty)}${order.unit}`}
+      onClose={onClose}
+      footer={
+        <>
+          <PmButton variant="ghost" onClick={onClose}>
+            취소
+          </PmButton>
+          <PmButton variant="primary" disabled={pending || !ok} onClick={() => onSubmit(n)}>
+            {pending ? "저장 중…" : "입고 완료"}
+          </PmButton>
+        </>
+      }
+    >
+      <Field label={`입고 수량 (${order.unit})`} hint="덜 왔으면 받은 만큼만 적어 주세요. 받은 만큼만 지출로 잡혀요.">
+        <input
+          className="pm-input num"
+          inputMode="numeric"
+          value={qty}
+          onChange={(e) => setQty(e.target.value ? formatNumber(Number(e.target.value.replace(/\D/g, ""))) : "")}
+        />
+      </Field>
+      <p className="ex-note">
+        입고 금액 <strong className="num">{won(amount)}</strong>
+        {ok && n < order.qty && (
+          <>
+            {" "}
+            (미입고 {formatNumber(order.qty - n)}
+            {order.unit})
+          </>
+        )}
+      </p>
+      {!ok && qty !== "" && <p className="pm-error">발주 수량보다 많이 적을 수 없어요.</p>}
+    </Modal>
+  );
+}
+
+function OrderDialog({
+  vendors,
+  pending,
+  onClose,
+  onSubmit,
+}: {
+  vendors: readonly VendorRow[];
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (o: { item: string; qty: number; unit: string; vendor: string; amount: number; vendorId?: string }) => void;
 }) {
   const [f, setF] = useState({ item: "", qty: "1", unit: "박스", vendor: "", amount: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -739,6 +920,7 @@ function OrderDialog({
                 unit: f.unit.trim(),
                 vendor: f.vendor.trim(),
                 amount: num(f.amount),
+                vendorId: vendors.find((v) => v.name === f.vendor.trim())?.id,
               })
             }
           >
@@ -758,9 +940,17 @@ function OrderDialog({
           <input className="pm-input" value={f.unit} onChange={set("unit")} />
         </Field>
       </div>
-      <Field label="거래처">
-        <input className="pm-input" value={f.vendor} onChange={set("vendor")} />
+      <Field
+        label="거래처"
+        hint={vendors.length ? "등록한 거래처를 고르면 입고 때 그 거래처 매입으로 잡혀요." : undefined}
+      >
+        <input className="pm-input" list="ex-vendor-list" value={f.vendor} onChange={set("vendor")} />
       </Field>
+      <datalist id="ex-vendor-list">
+        {vendors.map((v) => (
+          <option key={v.id} value={v.name} />
+        ))}
+      </datalist>
       <Field label="금액 (예상)">
         <input className="pm-input num" inputMode="numeric" value={f.amount} onChange={set("amount")} />
       </Field>

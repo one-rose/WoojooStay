@@ -1,4 +1,11 @@
 import type {
+  ExpenseCategory,
+  FixedCostItem,
+  PayMethod,
+  VendorDetail,
+  VendorList,
+  VendorRow,
+  VendorTerms,
   AdminData,
   ExpenseItem,
   LedgerChannelRow,
@@ -656,4 +663,120 @@ export const OPS: Omit<OpsData, "rooms"> = {
       readers: [{ name: "박서준", readAt: "2026-11-09T08:02:00+09:00" }],
     }),
   ],
+};
+
+/* ── 거래처 · 지급 · 고정비 (체험 모드 예시) ── */
+const vendor = (
+  id: string,
+  name: string,
+  category: ExpenseCategory,
+  terms: VendorTerms,
+  invoiceCount: number,
+  invoiced: number,
+  paid: number,
+  extra: Partial<VendorRow> = {},
+): VendorRow => ({
+  id,
+  name,
+  category,
+  contactName: null,
+  phone: null,
+  bankName: terms === "card" ? null : "국민",
+  accountMasked: terms === "card" ? null : `***${id.slice(-1)}281`,
+  accountHolder: name,
+  terms,
+  payDay: terms === "monthly" ? 10 : null,
+  memo: null,
+  isActive: true,
+  invoiceCount,
+  uncheckedCount: 0,
+  invoiced,
+  paid,
+  unpaid: invoiced - paid,
+  dueDate: null,
+  overdue: false,
+  ...extra,
+});
+
+export const VENDORS: VendorList = {
+  month: EXPENSE_MONTH,
+  vendors: [
+    vendor("v1", "크린린넨", "laundry", "monthEnd", 4, 4_170_000, 2_860_000, {
+      contactName: "김실장",
+      dueDate: `${EXPENSE_MONTH}-31`,
+      overdue: true,
+    }),
+    vendor("v2", "클린하우스", "etc", "monthly", 1, 3_300_000, 0, { dueDate: "2026-11-10" }),
+    vendor("v3", "OO설비", "repair", "perOrder", 2, 880_000, 350_000, { uncheckedCount: 1 }),
+    vendor("v4", "쿠팡", "amenity", "card", 9, 1_000_000, 1_000_000),
+    vendor("v5", "호텔어메니티몰", "amenity", "perOrder", 2, 960_000, 960_000),
+    vendor("v6", "생수 정기배송", "amenity", "monthEnd", 1, 420_000, 0, { dueDate: `${EXPENSE_MONTH}-31` }),
+  ],
+  totals: {
+    vendors: 6,
+    invoiced: 10_730_000,
+    invoiceCount: 19,
+    paid: 5_170_000,
+    unpaid: 5_560_000,
+    unpaidVendors: 4,
+    overdue: 1,
+  },
+};
+
+export const VENDOR_DETAIL: VendorDetail = {
+  invoices: [
+    {
+      id: "i1",
+      date: `${EXPENSE_MONTH}-07`,
+      amount: 1_120_000,
+      memo: "린넨 세탁 1차",
+      checked: true,
+      fromOrder: false,
+    },
+    { id: "i2", date: `${EXPENSE_MONTH}-14`, amount: 880_000, memo: "린넨 세탁 2차", checked: true, fromOrder: false },
+    { id: "i3", date: `${EXPENSE_MONTH}-21`, amount: 860_000, memo: "린넨 세탁 3차", checked: true, fromOrder: false },
+    {
+      id: "i4",
+      date: `${EXPENSE_MONTH}-28`,
+      amount: 1_310_000,
+      memo: "린넨 세탁 4차",
+      checked: true,
+      fromOrder: false,
+    },
+  ],
+  payments: [
+    { id: "p1", date: `${EXPENSE_MONTH}-08`, amount: 1_120_000, method: "transfer", memo: null },
+    { id: "p2", date: `${EXPENSE_MONTH}-15`, amount: 880_000, method: "transfer", memo: null },
+    { id: "p3", date: `${EXPENSE_MONTH}-22`, amount: 860_000, method: "transfer", memo: null },
+  ],
+};
+
+const fixed = (
+  id: string,
+  name: string,
+  category: ExpenseCategory,
+  amount: number,
+  payDay: number,
+  method: PayMethod,
+): FixedCostItem => ({
+  id,
+  name,
+  category,
+  amount,
+  payDay,
+  method,
+  vendorId: null,
+  isActive: true,
+  nextDate: `2026-11-${String(payDay).padStart(2, "0")}`,
+});
+
+export const FIXED_COSTS = {
+  items: [
+    fixed("f1", "정수기 렌탈료", "amenity", 20_000, 5, "card"),
+    fixed("f2", "세무사무소 기장료", "tax", 110_000, 10, "transfer"),
+    fixed("f3", "인터넷", "utility", 15_000, 20, "card"),
+    fixed("f4", "전화", "utility", 8_000, 20, "card"),
+    fixed("f5", "월세", "etc", 2_200_000, 25, "transfer"),
+  ],
+  monthly: 2_353_000,
 };

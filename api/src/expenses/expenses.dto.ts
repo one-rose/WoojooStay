@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEnum, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { IsCalendarDate, IsMonth, IsNotFutureDate } from '../common/validation/date-fields.js';
 import { ExpenseCategory } from '../generated/prisma/enums.js';
 
@@ -78,10 +78,23 @@ export class OrderDto {
   @IsOptional()
   @IsEnum(ExpenseCategory)
   category?: ExpenseCategory;
+
+  @ApiPropertyOptional({ description: '등록된 거래처 — 있으면 입고 때 그 거래처 매입(거래명세서)으로 잡는다' })
+  @IsOptional()
+  @IsUUID()
+  vendorId?: string;
 }
 
 export class OrderStatusDto {
   @ApiProperty({ enum: ['ORDERED', 'RECEIVED', 'CANCELLED'] })
   @IsIn(['ORDERED', 'RECEIVED', 'CANCELLED'])
   status: 'ORDERED' | 'RECEIVED' | 'CANCELLED';
+
+  @ApiPropertyOptional({ description: '입고 수량 — 덜 왔으면 발주보다 적게. 비우면 발주 수량 그대로' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100_000)
+  receivedQty?: number;
 }

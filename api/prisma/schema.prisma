@@ -304,6 +304,8 @@ model Property {
   expenses       Expense[]
   receipts       Receipt[]
   orders         PurchaseOrder[]
+  vendors        Vendor[]
+  fixedCosts     FixedCost[]
   roomUnits      Room[]
   opsNotes       OpsNote[]
   ratings        RatingSnapshot[]
@@ -1044,6 +1046,10 @@ enum ExpenseSource {
   RECEIPT
   ORDER
   MANUAL
+  /// 거래처 거래명세서(매입)
+  VENDOR
+  /// 고정비 — 지급일에 자동 등록
+  FIXED
 
   @@map("wj_expense_source")
 }
@@ -1108,26 +1114,145 @@ enum OrderStatus {
 }
 
 model PurchaseOrder {
-  id          String          @id @default(uuid()) @db.Uuid
-  propertyId  String          @map("property_id") @db.Uuid
-  itemName    String          @map("item_name")
-  quantity    Int
-  unit        String
-  vendor      String          @map("vendor_name")
-  amount      Int             @map("order_amount")
-  category    ExpenseCategory @default(AMENITY) @map("expense_category")
-  status      OrderStatus     @default(REQUESTED) @map("order_status")
-  requestedAt DateTime        @default(now()) @map("requested_at") @db.Timestamptz
-  orderedAt   DateTime?       @map("ordered_at") @db.Timestamptz
-  receivedAt  DateTime?       @map("received_at") @db.Timestamptz
-  expenseId   String?         @unique @map("expense_id") @db.Uuid
-  createdById String?         @map("created_by") @db.Uuid
+  id             String          @id @default(uuid()) @db.Uuid
+  propertyId     String          @map("property_id") @db.Uuid
+  itemName       String          @map("item_name")
+  quantity       Int
+  unit           String
+  vendor         String          @map("vendor_name")
+  /// 등록된 거래처 (없으면 이름만)
+  vendorId       String?         @map("vendor_id") @db.Uuid
+  amount         Int             @map("order_amount")
+  /// 입고 수량 · 금액 — 덜 왔으면 발주보다 적다 (입고 전 null)
+  receivedQty    Int?            @map("received_qty")
+  receivedAmount Int?            @map("received_amount")
+  category       ExpenseCategory @default(AMENITY) @map("expense_category")
+  status         OrderStatus     @default(REQUESTED) @map("order_status")
+  requestedAt    DateTime        @default(now()) @map("requested_at") @db.Timestamptz
+  orderedAt      DateTime?       @map("ordered_at") @db.Timestamptz
+  receivedAt     DateTime?       @map("received_at") @db.Timestamptz
+  expenseId      String?         @unique @map("expense_id") @db.Uuid
+  createdById    String?         @map("created_by") @db.Uuid
 
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  expense  Expense? @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  property  Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  expense   Expense? @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  vendorRef Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
 
   @@index([propertyId, requestedAt])
   @@map("wj_purchase_order")
+}
+
+// ═══ 거래처 · 지급 관리 · 고정비 (F6-05 ~ F6-07) ══════════════════
+
+enum VendorTerms {
+  PER_ORDER // 건별 지급
+  MONTH_END // 월말 마감 · 말일 지급
+  MONTHLY // 월말 마감 · 다음 달 payDay 일 지급
+  CARD // 카드 결제 (명세 = 지급)
+
+  @@map("wj_vendor_terms")
+}
+
+enum PayMethod {
+  TRANSFER
+  CARD
+  CASH
+
+  @@map("wj_pay_method")
+}
+
+/// 거래처 — 세탁 · 청소용역 · 소모품 · 수리 등
+model Vendor {
+  id            String          @id @default(uuid()) @db.Uuid
+  propertyId    String          @map("property_id") @db.Uuid
+  name          String          @map("vendor_name")
+  category      ExpenseCategory @default(ETC) @map("expense_category")
+  contactName   String?         @map("contact_name")
+  phone         String?         @map("phone_no")
+  bankName      String?         @map("bank_name")
+  /// 계좌번호 (AES-256-GCM 암호화 — 화면에는 끝 4자리만)
+  accountEnc    String?         @map("account_no_enc")
+  accountHolder String?         @map("account_holder")
+  terms         VendorTerms     @default(MONTH_END) @map("vendor_terms")
+  /// MONTHLY 일 때 지급일 (1~31, 그 달에 없으면 말일)
+  payDay        Int?            @map("pay_day")
+  memo          String?
+  isActive      Boolean         @default(true) @map("is_active")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  property Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  invoices VendorInvoice[]
+  payments VendorPayment[]
+  orders   PurchaseOrder[]
+  fixed    FixedCost[]
+
+  @@unique([propertyId, name])
+  @@map("wj_vendor")
+}
+
+/// 거래명세서 = 매입. 확인(CONFIRMED)하면 지출로 잡힌다. 금액이 발주와 다르면 CHECK(확인 필요)
+model VendorInvoice {
+  id          String   @id @default(uuid()) @db.Uuid
+  propertyId  String   @map("property_id") @db.Uuid
+  vendorId    String   @map("vendor_id") @db.Uuid
+  invoiceDate DateTime @map("invoice_date") @db.Date
+  amount      Int      @map("invoice_amount")
+  memo        String?
+  isChecked   Boolean  @default(true) @map("is_checked")
+  orderId     String?  @unique @map("order_id") @db.Uuid
+  expenseId   String?  @unique @map("expense_id") @db.Uuid
+  createdById String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, invoiceDate])
+  @@index([vendorId, invoiceDate])
+  @@map("wj_vendor_invoice")
+}
+
+/// 거래처에 지급한 기록
+model VendorPayment {
+  id          String    @id @default(uuid()) @db.Uuid
+  propertyId  String    @map("property_id") @db.Uuid
+  vendorId    String    @map("vendor_id") @db.Uuid
+  paidDate    DateTime  @map("paid_date") @db.Date
+  amount      Int       @map("paid_amount")
+  method      PayMethod @default(TRANSFER) @map("pay_method")
+  memo        String?
+  createdById String?   @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, paidDate])
+  @@index([vendorId, paidDate])
+  @@map("wj_vendor_payment")
+}
+
+/// 고정비 — 월세 · 기장료 · 렌탈료 등. 매달 지급일에 지출로 자동 등록
+model FixedCost {
+  id              String          @id @default(uuid()) @db.Uuid
+  propertyId      String          @map("property_id") @db.Uuid
+  name            String          @map("cost_name")
+  category        ExpenseCategory @default(ETC) @map("expense_category")
+  amount          Int             @map("cost_amount")
+  /// 지급일 (1~31, 그 달에 없으면 말일)
+  payDay          Int             @map("pay_day")
+  method          PayMethod       @default(TRANSFER) @map("pay_method")
+  vendorId        String?         @map("vendor_id") @db.Uuid
+  isActive        Boolean         @default(true) @map("is_active")
+  /// 마지막으로 지출에 넣은 달 (그 달 1일) — 같은 달 두 번 넣지 않는다
+  lastPostedMonth DateTime?       @map("last_posted_month") @db.Date
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  vendor   Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+
+  @@index([propertyId])
+  @@map("wj_fixed_cost")
 }
 
 // ═══ 현장 업무 (F7-01 ~ F7-03) ════════════════════════════════

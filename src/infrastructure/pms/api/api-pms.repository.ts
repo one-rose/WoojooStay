@@ -21,6 +21,8 @@ import {
   toChannelAccounts,
   toDashboard,
   toExpenses,
+  toFixedCosts,
+  toVendorList,
   toLedger,
   toNotification,
   toOps,
@@ -90,8 +92,18 @@ export class ApiPmsRepository extends StaticPmsRepository implements PmsReposito
   }
 
   override async getExpenses(month?: string): Promise<ExpenseData> {
-    const [d, base] = await Promise.all([this.api.expenses(this.propertyId, month), super.getExpenses()]);
-    return toExpenses(d, base.receiptSample);
+    // 거래처 · 고정비는 사장님 · 매니저만 (직원이면 403 — 탭을 숨긴다)
+    const [d, base, vendors, fixed] = await Promise.all([
+      this.api.expenses(this.propertyId, month),
+      super.getExpenses(),
+      this.api.vendors(this.propertyId, month).catch(() => null),
+      this.api.fixedCosts(this.propertyId).catch(() => null),
+    ]);
+    return {
+      ...toExpenses(d, base.receiptSample),
+      ...(vendors ? { vendors: toVendorList(vendors) } : {}),
+      ...(fixed ? { fixed: toFixedCosts(fixed) } : {}),
+    };
   }
 
   override async getOps(): Promise<OpsData> {

@@ -4,7 +4,18 @@ import { isLiveApi } from "@/infrastructure";
 import { ExpensesScreen, ScreenSkeleton } from "@/ui/pms";
 import {
   addExpenseAction,
+  addInvoiceAction,
   addOrderAction,
+  addPaymentAction,
+  batchPayAction,
+  checkInvoiceAction,
+  removeFixedAction,
+  removeInvoiceAction,
+  removePaymentAction,
+  removeVendorAction,
+  saveFixedAction,
+  saveVendorAction,
+  vendorDetailAction,
   deleteExpenseAction,
   registerReceiptAction,
   setOrderStatusAction,
@@ -46,6 +57,23 @@ async function Expenses({ searchParams }: { searchParams: PageProps<"/app/expens
               registerReceipt: registerReceiptAction,
               addOrder: addOrderAction,
               setOrderStatus: setOrderStatusAction,
+            }
+          : undefined
+      }
+      vendorActions={
+        isLiveApi
+          ? {
+              vendorDetail: vendorDetailAction,
+              saveVendor: saveVendorAction,
+              removeVendor: removeVendorAction,
+              addInvoice: addInvoiceAction,
+              checkInvoice: checkInvoiceAction,
+              removeInvoice: removeInvoiceAction,
+              addPayment: addPaymentAction,
+              removePayment: removePaymentAction,
+              batchPay: batchPayAction,
+              saveFixed: saveFixedAction,
+              removeFixed: removeFixedAction,
             }
           : undefined
       }
