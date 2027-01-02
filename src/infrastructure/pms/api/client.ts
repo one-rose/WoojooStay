@@ -3,6 +3,8 @@
  * 응답 오류는 { status, errorCode, message } 로 통일해 화면에 넘긴다.
  */
 
+import type { PropertyBuilding } from "@/core";
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -1242,6 +1244,13 @@ export class PmsApiClient {
       headers: this.baseHeaders(),
       cache: "no-store",
     });
+  }
+  /** 건물 현황 — 건축물대장 요약 + 등록된 객실 (응답 모양이 화면 타입과 같다) */
+  building(propertyId: string) {
+    return this.call<PropertyBuilding>("GET", `/properties/${propertyId}/building`);
+  }
+  refreshBuilding(propertyId: string) {
+    return this.call<PropertyBuilding>("POST", `/properties/${propertyId}/building/refresh`);
   }
   fixedCosts(propertyId: string) {
     return this.call<{ items: ApiFixedCost[]; monthly: number }>("GET", `/properties/${propertyId}/fixed-costs`);

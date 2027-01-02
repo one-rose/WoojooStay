@@ -114,6 +114,10 @@ export class ApiPmsRepository extends StaticPmsRepository implements PmsReposito
    * 업장 정보·직원 계정·구독·알림 — 구독은 사장님만 볼 수 있어(매니저는 403) 못 받으면 비워 둔다.
    * 예시 구독 값(super.getSettings)이 섞이지 않게 toSettings 가 billing null 을 빈 값으로 채운다.
    */
+  override getBuilding() {
+    return this.api.building(this.propertyId);
+  }
+
   override async getSettings(): Promise<SettingsData> {
     const [base, noti, property, members, billing, notices] = await Promise.all([
       super.getSettings(),

@@ -4,6 +4,7 @@ import type {
   ExpenseData,
   LedgerData,
   OpsData,
+  PropertyBuilding,
   ReplySettings,
   ScheduleMonthData,
   SettingsData,
@@ -34,6 +35,8 @@ export interface PmsRepository {
   getExpenses(month?: string): Promise<ExpenseData>;
   getOps(): Promise<OpsData>;
   getSettings(): Promise<SettingsData>;
+  /** 건물 현황 — 업장 주소로 받은 건축물대장 요약 + 등록된 객실 */
+  getBuilding(): Promise<PropertyBuilding>;
   /** 출근 QR (인쇄용) — 사장님·매니저 */
   getClockQr(): Promise<ClockQrData>;
   getAdmin(): Promise<AdminData>;

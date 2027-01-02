@@ -28,6 +28,7 @@ import type {
   StaffMonthAttendance,
   FixedCostInput,
   PayMethod,
+  PropertyBuilding,
   VendorDetail,
   VendorInput,
 } from "@/core";
@@ -957,4 +958,17 @@ export async function withdrawAction(input: { confirm: string; password?: string
   const jar = await cookies();
   for (const name of Object.values(COOKIE)) jar.delete(name);
   return { ok: true, data: undefined };
+}
+
+/* ── 업장 건물 현황 (건축물대장) ── */
+
+/** refresh: 다시 불러오기 (사장님 · 매니저). 체험 모드는 예시 건물 */
+export async function buildingAction(refresh = false): Promise<ActionResult<PropertyBuilding>> {
+  try {
+    if (!isLiveApi) return { ok: true, data: await (await getRepository()).getBuilding() };
+    const { api, propertyId } = await authed();
+    return { ok: true, data: refresh ? await api.refreshBuilding(propertyId) : await api.building(propertyId) };
+  } catch (e) {
+    return fail(e);
+  }
 }

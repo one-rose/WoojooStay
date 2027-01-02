@@ -281,6 +281,9 @@ model Property {
   clockRadiusM      Int          @default(150) @map("clock_radius_m")
   /// 출근 QR 키 번호 — "QR 새로 만들기"로 올리면 예전에 인쇄한 QR 은 더 이상 안 된다
   clockQrKeyVersion Int          @default(1) @map("clock_qr_key_ver")
+  /// 건축물대장 요약 (업장 주소로 받아 둔 것) — 주소가 바뀌면 다시 받는다
+  buildingInfo      Json?        @map("building_info")
+  buildingAt        DateTime?    @map("building_fetched_at") @db.Timestamptz
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz
 

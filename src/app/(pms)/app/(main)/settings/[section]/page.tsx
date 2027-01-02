@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { SETTINGS_SECTIONS, SettingsScreen, isSettingsSection, ScreenSkeleton } from "@/ui/pms";
 import { isLiveApi } from "@/infrastructure";
 import {
+  buildingAction,
   cancelInviteAction,
   changeRoleAction,
   connectChannelAction,
@@ -94,6 +95,7 @@ async function Settings({
   }
   return (
     <SettingsScreen
+      loadBuilding={buildingAction}
       section={section}
       account={account}
       accountActions={isLiveApi ? { setMarketing: setMarketingAction, withdraw: withdrawAction } : undefined}

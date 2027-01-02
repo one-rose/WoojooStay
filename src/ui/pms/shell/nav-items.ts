@@ -51,10 +51,15 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: "경영",
     items: [
       { label: "디지털매출장부", icon: "ledger", href: "/app/ledger" },
-      { label: "매출선정산", icon: "settle", href: "/app/finance/settle", stage: "준비 중" },
-      { label: "미래매출선지급", icon: "advance", href: "/app/finance/advance", stage: "준비 중" },
       { label: "알바관리", icon: "staff", href: "/app/staff" },
       { label: "지출관리", icon: "expense", href: "/app/expenses" },
+    ],
+  },
+  {
+    label: "핀테크",
+    items: [
+      { label: "매출선정산", icon: "settle", href: "/app/finance/settle", stage: "준비 중" },
+      { label: "미래매출선지급", icon: "advance", href: "/app/finance/advance", stage: "준비 중" },
     ],
   },
 ];

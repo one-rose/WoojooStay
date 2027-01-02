@@ -151,6 +151,25 @@ export class Env {
   @IsString()
   NTS_SERVICE_KEY?: string;
 
+  /** 업장 건물 현황 — 공공데이터포털 건축HUB 건축물대장 키 (우주밸리와 같은 값). 없으면 현황에 "준비 중" */
+  @IsOptional()
+  @IsString()
+  DATA_GO_KR_KEY?: string;
+
+  /** 주소 → 건축물대장 지번 코드 — 도로명주소 API 키. 없으면 브이월드로 */
+  @IsOptional()
+  @IsString()
+  JUSO_API_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  VWORLD_API_KEY?: string;
+
+  /** 브이월드 키에 등록한 도메인 (있으면 같이 보낸다) */
+  @IsOptional()
+  @IsString()
+  VWORLD_DOMAIN?: string;
+
   /** 솔라피 문자 — 키·시크릿과 SMS_SENDER 가 있으면 알리고보다 먼저 쓴다 */
   @IsOptional()
   @IsString()

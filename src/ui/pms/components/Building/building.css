@@ -1,0 +1,112 @@
+/* 건물 현황 (건축물대장 요약) — 설정 카드와 현황 창 */
+.pm-bld {
+  display: grid;
+  gap: var(--pm-s3);
+}
+.pm-bld__empty {
+  margin: 0;
+  padding: var(--pm-s4);
+  border-radius: var(--pm-r-md);
+  background: var(--pm-surface-sunken);
+  color: var(--pm-muted);
+  font-size: var(--pm-fs-body);
+  line-height: 1.6;
+}
+.pm-bld__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.pm-bld__tiles > div {
+  padding: 12px 14px;
+  border-radius: var(--pm-r-md);
+  background: var(--pm-neutral-bg);
+}
+.pm-bld__tiles dt {
+  font-size: var(--pm-fs-cap);
+  color: var(--pm-muted);
+}
+.pm-bld__tiles dd {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--pm-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pm-bld__warn {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--pm-r-md);
+  background: var(--pm-warn-bg);
+  color: var(--pm-warn);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pm-bld__h {
+  margin: var(--pm-s2) 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pm-ink);
+}
+.pm-bld__note {
+  margin: -6px 0 0;
+  font-size: var(--pm-fs-cap);
+  color: var(--pm-subtle);
+}
+.pm-bld__facts {
+  margin: 0;
+}
+.pm-bld__facts > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--pm-line-soft);
+  font-size: var(--pm-fs-body);
+}
+.pm-bld__facts dt {
+  color: var(--pm-muted);
+}
+.pm-bld__facts dd {
+  margin: 0;
+  color: var(--pm-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pm-bld__floors {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--pm-fs-table);
+}
+.pm-bld__floors th,
+.pm-bld__floors td {
+  padding: 9px 10px;
+  border-top: 1px solid var(--pm-line-soft);
+  text-align: left;
+}
+.pm-bld__floors thead th {
+  border-top: 0;
+  background: var(--pm-surface-sunken);
+  color: var(--pm-muted);
+  font-size: var(--pm-fs-cap);
+  font-weight: 600;
+}
+.pm-bld__floors tbody th {
+  font-weight: 600;
+  color: var(--pm-ink);
+  white-space: nowrap;
+}
+.pm-bld__floors td {
+  color: var(--pm-ink-2);
+}
+.pm-bld__floors td:last-child,
+.pm-bld__floors th:last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  .pm-bld__tiles dd {
+    font-size: 16px;
+  }
+}

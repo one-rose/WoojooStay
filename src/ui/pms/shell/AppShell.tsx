@@ -14,7 +14,8 @@ import type {
 } from "@/core";
 import { cx } from "@/shared";
 import { BrandSwitch } from "@/ui/brand";
-import { DemoBar, Icon } from "../components";
+import { createPortal } from "react-dom";
+import { BuildingDialog, DemoBar, Icon, type BuildingLoader } from "../components";
 import { NAV_FOOTER, NAV_GROUPS, NAV_INBOX, NAV_OVERVIEW, NAV_PEOPLE, NAV_REPORT, type NavItem } from "./nav-items";
 import { NotificationList, noticeLink } from "./NotificationList";
 import { OverviewNav } from "./OverviewNav";
@@ -53,6 +54,8 @@ interface AppShellProps {
   switchProperty?: SwitchPropertyAction;
   /** 숨길 메뉴 주소 — 실증 기간 업장의 요금·재고 등 */
   hiddenNav?: readonly string[];
+  /** 업장 이름 옆 "현황" — 건축물대장 요약 (없으면 버튼을 숨긴다) */
+  loadBuilding?: BuildingLoader;
   children: ReactNode;
 }
 
@@ -95,6 +98,7 @@ export function AppShell({
   portfolioUnanswered = 0,
   switchProperty,
   hiddenNav = [],
+  loadBuilding,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -105,6 +109,7 @@ export function AppShell({
   const [userOpen, setUserOpen] = useState(false);
   /** 모바일 상단 업장 이름을 누른 횟수 — 누를 때마다 서랍을 열고 업장 목록을 펼친다 */
   const [pickerSeq, setPickerSeq] = useState(0);
+  const [buildingOpen, setBuildingOpen] = useState(false);
   const [readIds, setReadIds] = useState<string[]>([]);
   const [bellError, setBellError] = useState("");
   const userBtn = useRef<HTMLButtonElement>(null);
@@ -273,25 +278,46 @@ export function AppShell({
           </button>
         </div>
 
-        {/* 업장이 2곳 이상이면 업장 이름이 전환 버튼 — 1곳이면 이름만 */}
-        {multi ? (
-          <PropertyPicker
-            key={pickerSeq}
-            defaultOpen={pickerSeq > 0}
-            current={property}
-            onOverview={onOverview}
-            properties={properties}
-            switchProperty={switchProperty}
-            onNavigate={() => setOpen(false)}
-          />
-        ) : (
-          <div className="pm-property">
-            <strong>{property.name}</strong>
-            <small>
-              {TYPE_LABEL[property.type]} {property.rooms}실
-            </small>
-          </div>
-        )}
+        {/* 업장이 2곳 이상이면 업장 이름이 전환 버튼 — 1곳이면 이름만. 옆의 "현황"은 건물 현황 */}
+        <div className={cx("pm-prop-row", loadBuilding && !onOverview && "has-status")}>
+          {multi ? (
+            <PropertyPicker
+              key={pickerSeq}
+              defaultOpen={pickerSeq > 0}
+              current={property}
+              onOverview={onOverview}
+              properties={properties}
+              switchProperty={switchProperty}
+              onNavigate={() => setOpen(false)}
+            />
+          ) : (
+            <div className="pm-property">
+              <strong>{property.name}</strong>
+              <small>
+                {TYPE_LABEL[property.type]} {property.rooms}실
+              </small>
+            </div>
+          )}
+          {loadBuilding && !onOverview && (
+            <button
+              type="button"
+              className="pm-prop-status"
+              onClick={() => setBuildingOpen(true)}
+              aria-haspopup="dialog"
+              title="건축물대장으로 본 건물 현황"
+            >
+              <Icon name="building" size={14} />
+              현황
+            </button>
+          )}
+        </div>
+        {/* 사이드바 안에서 그리면 본문 카드 아래로 깔려서 body 에 띄운다 */}
+        {buildingOpen &&
+          loadBuilding &&
+          createPortal(
+            <BuildingDialog name={property.name} load={loadBuilding} onClose={() => setBuildingOpen(false)} />,
+            document.body,
+          )}
 
         <nav className="pm-nav__groups">
           {multi && (

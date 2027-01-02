@@ -21,6 +21,8 @@ import { cx, formatNumber, formatWon, josa, plainList } from "@/shared";
 import {
   ApplyToDialog,
   Badge,
+  BuildingSource,
+  BuildingSummary,
   Card,
   ChannelChip,
   Field,
@@ -30,6 +32,8 @@ import {
   PmButton,
   Switch,
   TableWrap,
+  useBuilding,
+  type BuildingLoader,
 } from "../../components";
 import { MyAccountSection } from "../Account/MyAccountSection";
 import { SETTINGS_SECTIONS, type SettingsSection } from "./sections";
@@ -37,6 +41,8 @@ import { openTossCardAuth } from "./toss-billing";
 import "./settings.css";
 
 interface SettingsScreenProps {
+  /** 업장 정보 아래 건물 정보 (건축물대장) */
+  loadBuilding?: BuildingLoader;
   section: SettingsSection;
   data: SettingsData;
   /** 모든 채널 (연결 전 포함) */
@@ -90,6 +96,7 @@ export function SettingsScreen({
   cardResult,
   role = "owner",
   focusChannel,
+  loadBuilding,
   otherProperties = [],
   account,
   accountActions,
@@ -121,6 +128,13 @@ export function SettingsScreen({
         </nav>
         <div className="se-body">
           {section === "property" && <PropertySection data={data} actions={actions} owner={role === "owner"} />}
+          {section === "property" && loadBuilding && (
+            <BuildingSection
+              key={data.profile.address}
+              load={loadBuilding}
+              lead={role === "owner" || role === "manager"}
+            />
+          )}
           {section === "property" && <ClockSection data={data} actions={actions} owner={role === "owner"} />}
           {section === "property" && role === "owner" && (
             <div className="se-addprop">
@@ -190,7 +204,7 @@ function PropertySection({ data, actions, owner }: { data: SettingsData; actions
           ))}
         </div>
       </Field>
-      <Field layout="row" label="주소">
+      <Field layout="row" label="주소" hint="주소를 바꾸면 아래 건물 정보를 건축물대장에서 다시 불러와요.">
         <input className="pm-input" value={f.address} onChange={set("address")} readOnly={ro} />
       </Field>
       <Field layout="row" label="객실 수">
@@ -236,6 +250,31 @@ function PropertySection({ data, actions, owner }: { data: SettingsData; actions
           </PmButton>
         </div>
       )}
+    </Card>
+  );
+}
+
+/* 건물 정보 — 업장 주소로 받은 건축물대장 요약 (직접 적지 않아도 된다) */
+function BuildingSection({ load, lead }: { load: BuildingLoader; lead: boolean }) {
+  const { data, error, busy, reload } = useBuilding(load);
+  return (
+    <Card
+      title="건물 정보"
+      meta={data ? <BuildingSource data={data} /> : undefined}
+      action={
+        lead ? (
+          <PmButton size="sm" variant="ghost" icon="sync" onClick={reload} disabled={busy}>
+            {busy ? "불러오는 중" : "다시 불러오기"}
+          </PmButton>
+        ) : undefined
+      }
+    >
+      <p className="se-sub">
+        주소로 공공데이터(건축물대장)를 받아 와서 직접 적지 않아도 돼요. 화면 왼쪽 위 &quot;현황&quot;에도 같은 내용이
+        나와요.
+      </p>
+      {error && <p className="se-sub">{error}</p>}
+      {data ? <BuildingSummary data={data} /> : !error && <p className="se-sub">불러오는 중이에요.</p>}
     </Card>
   );
 }

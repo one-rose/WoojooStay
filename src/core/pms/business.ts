@@ -889,3 +889,48 @@ export function parseRoomNumbers(text: string): string[] {
 export function floorOf(roomNo: string): number | undefined {
   return /^\d{3,4}$/.test(roomNo) ? Math.floor(Number(roomNo) / 100) : undefined;
 }
+
+/* ── 업장 건물 현황 (건축물대장 + 등록된 객실) ── */
+
+/** ok: 받음 · none: 이 지번에 등록된 건물 없음 · error: 주소를 못 찾음 · 공공데이터 응답 없음 · off: 서버에 키가 없음 */
+export type BuildingStatus = "ok" | "none" | "error" | "off";
+
+export interface BuildingTitle {
+  name: string | null;
+  mainPurpose: string | null;
+  etcPurpose: string | null;
+  floorsAbove: number | null;
+  floorsBelow: number | null;
+  totalAreaM2: number | null;
+  /** YYYY-MM-DD */
+  approvedAt: string | null;
+  structure: string | null;
+  elevators: number | null;
+  parking: number | null;
+}
+
+/** 층별개요 한 줄 — no: 지상 +, 지하 − */
+export interface BuildingFloor {
+  no: number;
+  label: string;
+  purpose: string;
+  areaM2: number | null;
+  lodging: boolean;
+}
+
+export interface PropertyBuilding {
+  status: BuildingStatus;
+  address: string;
+  roadAddress: string | null;
+  title: BuildingTitle | null;
+  floors: readonly BuildingFloor[];
+  /** 받아 온 때 (ISO) */
+  fetchedAt: string | null;
+  rooms: {
+    /** 업장 정보에 적은 객실 수 */
+    registered: number;
+    /** 현장 업무에 등록된 객실 */
+    listed: number;
+    byFloor: readonly { floor: number | null; count: number }[];
+  };
+}

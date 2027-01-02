@@ -60,6 +60,7 @@ pnpm start:dev                # http://localhost:4000
 | `SYNC_ENABLED` | `true` 면 30분마다 채널 자동 수집 + 매일 9시 정기결제 |
 | `UPLOAD_DIR` | 영수증 사진 저장 폴더 (기본 `./uploads`, 운영은 도커 볼륨) |
 | `NTS_SERVICE_KEY` | 국세청 사업자 상태조회 (공공데이터포털). 비우면 검증번호만 확인 |
+| `DATA_GO_KR_KEY` · `JUSO_API_KEY` (또는 `VWORLD_API_KEY`) | 업장 건물 현황 — 주소로 건축물대장을 받아 온다. 비우면 현황에 "준비 중" |
 | `SOLAPI_API_KEY` · `SOLAPI_API_SECRET` · `SMS_SENDER` | 솔라피 문자. 셋 다 있어야 실제 발송, 비우면 로그만 |
 | `ALIGO_API_KEY` · `ALIGO_USER_ID` | 솔라피 대신 알리고를 쓸 때 (`SMS_SENDER` 같이) |
 | `TOSS_SECRET_KEY` | 토스페이먼츠 자동결제. 비우면 개발용 가짜 PG (화면 쪽은 `TOSS_CLIENT_KEY`) |

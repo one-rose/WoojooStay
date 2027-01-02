@@ -2,7 +2,12 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ApiError, isLiveApi } from "@/infrastructure";
 import { AppShell } from "@/ui/pms";
-import { readAllNotificationsAction, readNotificationAction, switchPropertyAction } from "../_lib/actions";
+import {
+  buildingAction,
+  readAllNotificationsAction,
+  readNotificationAction,
+  switchPropertyAction,
+} from "../_lib/actions";
 import { loadPropertySwitcher } from "../_lib/portfolio";
 import { getRepository, isMyProperty, loadMe, readSession, redirectToPick } from "../_lib/session";
 
@@ -78,6 +83,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         isLiveApi ? (allNotices ? readAllNotificationsAction.bind(null, true) : readAllNotificationsAction) : undefined
       }
       readNotification={isLiveApi ? readNotificationAction : undefined}
+      loadBuilding={buildingAction}
       demo={!isLiveApi}
       properties={switcher.options}
       portfolioUnanswered={switcher.unanswered}

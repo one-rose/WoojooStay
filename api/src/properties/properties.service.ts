@@ -7,6 +7,9 @@ import { clockSettings } from '../staff/clock-presence.js';
 import { BizVerifier } from './biz-verifier.js';
 import type { CreatePropertyDto, UpdatePropertyDto } from './dto/property.dto.js';
 
+/** 건물 현황 캐시는 /building 으로만 (업장 정보 응답에 싣지 않는다) */
+const BUILDING_OMIT = { buildingInfo: true, buildingAt: true } as const;
+
 @Injectable()
 export class PropertiesService {
   constructor(
@@ -57,6 +60,7 @@ export class PropertiesService {
     return this.prisma.property.findMany({
       where: { memberships: { some: { userId } } },
       orderBy: { createdAt: 'asc' },
+      omit: BUILDING_OMIT,
     });
   }
 
@@ -65,7 +69,7 @@ export class PropertiesService {
    * clock: 출근 확인 설정 (위치 있음 여부 · 위치 · 반경)
    */
   async get(propertyId: string, viewerRole?: Role) {
-    const p = await this.prisma.property.findUniqueOrThrow({ where: { id: propertyId } });
+    const p = await this.prisma.property.findUniqueOrThrow({ where: { id: propertyId }, omit: BUILDING_OMIT });
     const clock = clockSettings(p);
     if (viewerRole !== Role.STAFF) return { ...p, clock };
     const {
@@ -88,6 +92,7 @@ export class PropertiesService {
     // 사업자번호는 바꿀 수 없다
     const p = await this.prisma.property.update({
       where: { id: propertyId },
+      omit: BUILDING_OMIT,
       data: {
         name: dto.name,
         type: dto.type,

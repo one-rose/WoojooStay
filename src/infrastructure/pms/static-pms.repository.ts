@@ -14,6 +14,7 @@ import {
   type ReplySettings,
   type ScheduleMonthData,
   type ClockQrData,
+  type PropertyBuilding,
   type SettingsData,
   type StaffData,
   type StaffMonthAttendance,
@@ -262,6 +263,10 @@ export class StaticPmsRepository implements PmsRepository {
 
   async getSettings(): Promise<SettingsData> {
     return B.SETTINGS;
+  }
+
+  async getBuilding(): Promise<PropertyBuilding> {
+    return B.BUILDING;
   }
 
   async getClockQr(): Promise<ClockQrData> {

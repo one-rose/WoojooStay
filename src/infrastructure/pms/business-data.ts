@@ -16,6 +16,7 @@ import type {
   PriceCompare,
   PurchaseOrder,
   ReplySettings,
+  PropertyBuilding,
   SettingsData,
   SettlementDay,
   ShiftKind,
@@ -779,4 +780,34 @@ export const FIXED_COSTS = {
     fixed("f5", "월세", "etc", 2_200_000, 25, "transfer"),
   ],
   monthly: 2_353_000,
+};
+
+/* 건물 현황 — 예시 업장 (객실은 위 현장 업무 예시 객실과 같은 2~7층 7실씩) */
+const roomsByFloor = [...new Set(OPS_ROOMS.map((r) => r.floor))].map((floor) => ({
+  floor,
+  count: OPS_ROOMS.filter((r) => r.floor === floor).length,
+}));
+export const BUILDING: PropertyBuilding = {
+  status: "ok",
+  address: SETTINGS.profile.address,
+  roadAddress: SETTINGS.profile.address,
+  title: {
+    name: null,
+    mainPurpose: "숙박시설",
+    etcPurpose: "일반숙박시설",
+    floorsAbove: 7,
+    floorsBelow: 1,
+    totalAreaM2: 2964.2,
+    approvedAt: "2011-04-27",
+    structure: "철근콘크리트구조",
+    elevators: 2,
+    parking: 18,
+  },
+  floors: [
+    { no: -1, label: "지하1층", purpose: "주차장, 기계실", areaM2: 412.6, lodging: false },
+    { no: 1, label: "1층", purpose: "제2종근린생활시설 / 숙박시설", areaM2: 386.4, lodging: true },
+    ...[2, 3, 4, 5, 6, 7].map((n) => ({ no: n, label: `${n}층`, purpose: "숙박시설", areaM2: 360.9, lodging: true })),
+  ],
+  fetchedAt: "2026-11-10T09:00:00+09:00",
+  rooms: { registered: SETTINGS.profile.rooms, listed: OPS_ROOMS.length, byFloor: roomsByFloor },
 };

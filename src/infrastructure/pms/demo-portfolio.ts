@@ -410,6 +410,10 @@ export function demoPropertyRepository(inner: PmsRepository, propertyId: string 
           const s = out as Awaited<ReturnType<PmsRepository["getSettings"]>>;
           return { ...s, profile: { ...s.profile, type: d.type, rooms: d.rooms } };
         }
+        if (key === "getBuilding") {
+          const b = out as Awaited<ReturnType<PmsRepository["getBuilding"]>>;
+          return { ...b, rooms: { ...b.rooms, registered: d.rooms } };
+        }
         return out;
       };
     },
